@@ -3,14 +3,38 @@
   import { loadDataset } from '$lib/data/load';
   import Nav from '$lib/ui/Nav.svelte';
   import Footer from '$lib/ui/Footer.svelte';
-  import Home from '$lib/views/Home.svelte';
-  import Explorer from '$lib/views/Explorer.svelte';
-  import Missions from '$lib/views/Missions.svelte';
-  import People from '$lib/views/People.svelte';
-  import About from '$lib/views/About.svelte';
-  import WomenInSpace from '$lib/views/stories/WomenInSpace.svelte';
+  import type { Component } from 'svelte';
+  import type { Dataset } from '$lib/data/types';
+  import type { Route } from '$lib/router.svelte';
+
+  // Each view is its own chunk, fetched alongside the dataset; the rest follow once idle so
+  // later navigation is instant.
+  type View = Component<{ ds: Dataset }>;
+  const VIEWS: Record<Route, () => Promise<{ default: View }>> = {
+    home: () => import('$lib/views/Home.svelte'),
+    explore: () => import('$lib/views/Explorer.svelte'),
+    missions: () => import('$lib/views/Missions.svelte'),
+    people: () => import('$lib/views/People.svelte'),
+    about: () => import('$lib/views/About.svelte'),
+    'women-in-space': () => import('$lib/views/stories/WomenInSpace.svelte'),
+  };
+  let views = $state.raw<Partial<Record<Route, View>>>({});
+  let viewError = $state(false);
+  async function load(r: Route) {
+    if (views[r]) return;
+    const m = await VIEWS[r]();
+    views = { ...views, [r]: m.default };
+  }
+  $effect(() => {
+    viewError = false;
+    load(router.route).catch(() => (viewError = true));
+  });
+  const View = $derived(views[router.route]);
 
   const data = loadDataset();
+  data
+    .then(() => setTimeout(() => (Object.keys(VIEWS) as Route[]).forEach((r) => load(r).catch(() => {})), 2500))
+    .catch(() => {});
 </script>
 
 <svelte:window onclick={router.onclick} />
@@ -18,24 +42,21 @@
 <div class="app">
   <Nav />
   <main class:offset={router.route !== 'home' && router.route !== 'explore'}>
-    {#await data}
+    {#snippet loading()}
       <div class="loading container">
         <div class="orbit" aria-hidden="true"><span></span></div>
         <p class="muted">Loading six decades of spaceflight…</p>
       </div>
+    {/snippet}
+    {#await data}
+      {@render loading()}
     {:then ds}
-      {#if router.route === 'home'}
-        <Home {ds} />
-      {:else if router.route === 'explore'}
-        <Explorer {ds} />
-      {:else if router.route === 'missions'}
-        <Missions {ds} />
-      {:else if router.route === 'people'}
-        <People {ds} />
-      {:else if router.route === 'women-in-space'}
-        <WomenInSpace {ds} />
+      {#if View}
+        <View {ds} />
+      {:else if viewError}
+        <div class="container loading"><p>Could not load this page. <a href={location.href} target="_self" onclick={() => location.reload()}>Try again</a></p></div>
       {:else}
-        <About {ds} />
+        {@render loading()}
       {/if}
     {:catch err}
       <div class="container"><p>Could not load the dataset: {err.message}</p></div>

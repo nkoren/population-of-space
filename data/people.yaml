@@ -4403,3 +4403,36 @@
   sex: M
   nationality: [US]
   wiki: https://en.wikipedia.org/wiki/Anil_Menon
+- id: luke-delaney
+  name: Luke Delaney
+  born: '1979'
+  sex: M
+  nationality: [US]
+  wiki: https://en.wikipedia.org/wiki/Luke_Delaney_(astronaut)
+  note: Only the birth year is published.
+- id: joshua-kutryk
+  name: Joshua Kutryk
+  born: '1982-03-21'
+  sex: M
+  nationality: [CA]
+  wiki: https://en.wikipedia.org/wiki/Joshua_Kutryk
+- id: sergey-teteryatnikov
+  name: Sergey Teteryatnikov
+  born: '1988-12-19'
+  sex: M
+  nationality: [RU]
+  wiki: https://en.wikipedia.org/wiki/Sergey_Teteryatnikov
+- id: wu-yi
+  name: Wu Yi
+  born: '1987-10'
+  sex: M
+  nationality: [CN]
+  wiki: https://en.wikipedia.org/wiki/Wu_Yi_(taikonaut)
+  note: Birth month from the official crew biography; no day published.
+- id: muhammad-zeeshan-ali
+  name: Muhammad Zeeshan Ali
+  born: '1986-08'
+  sex: M
+  nationality: [PK]
+  wiki: https://en.wikipedia.org/wiki/Muhammad_Zeeshan_Ali
+  note: Only the birth month is published.

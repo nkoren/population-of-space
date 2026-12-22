@@ -11,6 +11,10 @@ person by person, since 1961. Think "Our World in Data" for people in orbit.
 - All aggregation happens client-side in `src/lib/data/engine.ts` from ~1.5k "stays" (one
   person's continuous stint in space). Adding a breakdown = adding an entry to
   `src/lib/data/dimensions.ts`; adding a measure = extending `METRICS` in `engine.ts`.
+- Story pages live in `src/lib/views/stories/`. The "Women in space" story is composed from
+  `stories/women/*.svelte`; its moments, eras and photographs are curated in `src/lib/data/women.ts`
+  and everything else on the page is computed from the dataset. When a mission update adds a notable
+  first, add it there (in launch order).
 - Source data is YAML under `data/`; `scripts/build-data.ts` validates it and writes
   `public/data/dataset.json` (gitignored, rebuilt on `npm run dev` / `npm run build`; the dev server
   also watches `data/**` and rebuilds on change, see `watchData` in `vite.config.ts`).

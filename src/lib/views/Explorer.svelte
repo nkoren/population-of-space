@@ -11,7 +11,7 @@
   import { router } from '$lib/router.svelte';
   import { ERAS, PHOTOS } from '$lib/eras';
   import { fmtValue, fmtYear, fmtMonth, fmtDateTime, fmtDate } from '$lib/format';
-  import { WOMEN_IN_SPACE_MOMENTS } from '$lib/views/stories/WomenInSpace.svelte';
+  import { WOMEN_IN_SPACE_MOMENTS } from '$lib/data/women';
 
   let { ds }: { ds: Dataset } = $props();
 
