@@ -1,533 +1,629 @@
 <script lang="ts">
-  import type { Dataset } from '$lib/data/types';
-  import { aggregate, headline, snapshot } from '$lib/data/engine';
-  import { dimensionById } from '$lib/data/dimensions';
+  /**
+   * The front page: who is in space this second, how that number got here, and the ways in to the
+   * rest. One lens, chosen in either of its places, colours the whole page.
+   */
   import TimeChart from '$lib/charts/TimeChart.svelte';
-  import MiniRing from '$lib/charts/MiniRing.svelte';
+  import { ageCohort } from '$lib/data/dimensions';
+  import { aggregate, headline } from '$lib/data/engine';
+  import { lensFor } from '$lib/data/lens';
+  import { ageAt } from '$lib/data/people';
+  import type { Backdrop as Photo } from '$lib/data/story';
+  import { T0 } from '$lib/data/time';
+  import type { Dataset, Stay } from '$lib/data/types';
+  import { VIEWS } from '$lib/explorer';
+  import { fmtClock, fmtDate, fmtInt, fmtPct } from '$lib/format';
   import { router } from '$lib/router.svelte';
-  import { PHOTOS, img } from '$lib/eras';
-  import { STORIES } from '$lib/stories';
-  import { fmtDateTime, fmtInt } from '$lib/format';
+  import { CUTS, STORIES } from '$lib/stories';
+  import Backdrop from '$lib/viz/Backdrop.svelte';
+  import Flag from '$lib/viz/Flag.svelte';
+  import Globe from '$lib/viz/Globe.svelte';
+  import Key from '$lib/viz/Key.svelte';
+  import Presence from '$lib/viz/Presence.svelte';
 
   let { ds }: { ds: Dataset } = $props();
-  const h = headline(ds);
-  const YEAR = 365.25 * 86_400_000;
+  // svelte-ignore state_referenced_locally
+  const data = ds;
+  const h = headline(data);
+  const up = h.inSpaceNow;
 
-  // A live clock for the "as of" line and the per-person day counts, while anyone is in orbit;
-  // otherwise the dataset's own end time. The ticking is display-only: the engine's snapshot
-  // was taken at load, which is accurate until the next launch or landing.
+  // Display only: the crew list was taken at load, and holds until the next launch or landing.
   let now = $state(Date.now());
-  const live = h.inSpaceNow.length > 0;
   $effect(() => {
-    if (!live) return;
-    const id = setInterval(() => (now = Date.now()), 30_000);
+    if (!up.length) return;
+    const id = setInterval(() => (now = Date.now()), 1000);
     return () => clearInterval(id);
   });
-  const asOf = $derived(live ? Math.max(ds.dataEnd, now) : ds.dataEnd);
+  const asOf = $derived(up.length ? Math.max(data.dataEnd, now) : data.dataEnd);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const aloft = (s: Stay) => {
+    const t = Math.max(0, Math.floor((asOf - s.start) / 1000));
+    return `${Math.floor(t / 86400)}d ${pad(Math.floor(t / 3600) % 24)}:${pad(Math.floor(t / 60) % 60)}:${pad(t % 60)}`;
+  };
+  const place = (s: Stay) => (s.up.destination === 'iss' ? 'ISS' : (data.destById.get(s.up.destination)?.name ?? s.up.destination));
+  const nation = (c: string) => data.nationByCode.get(c)?.name ?? c;
 
-  // ---- intro numbers
-  const flown = ds.personStats.filter((p) => p.flights > 0);
-  const countryCount = new Set(flown.map((p) => p.person.nationality[0])).size;
-  const personYears = Math.floor(h.totalPersonDays / 365.25);
-  const continuousYears = h.continuousSince ? Math.floor((ds.dataEnd - h.continuousSince) / YEAR) : 0;
-
-  // ---- who is up there: four demographic cuts, and the residents themselves
-  const rings = [
-    { id: 'nationality', title: 'Nationality' },
-    { id: 'destination', title: 'Location' },
-    { id: 'sex', title: 'Sex' },
-    { id: 'age', title: 'Age' },
-  ].map((r) => ({
-    ...r,
-    totals: snapshot(ds, dimensionById(r.id)),
-    href: router.href('explore', { m: 'population', by: r.id, r: 'year', c: 'stacked' }),
-  }));
-  let tab = $state<'demographics' | 'residents'>('demographics');
-
-  const location = (s: (typeof h.inSpaceNow)[number]) => ds.destById.get(s.up.destination)?.name ?? s.up.destination;
-  const groups = Object.entries(
-    h.inSpaceNow.reduce<Record<string, typeof h.inSpaceNow>>((acc, s) => ((acc[location(s)] ??= []).push(s), acc), {}),
-  );
-  const dayUp = (start: number) => Math.max(1, Math.floor((asOf - start) / 86_400_000) + 1);
-  /** ISO 3166 alpha-2 code → regional-indicator flag emoji (the alt text; Windows has no colour flag font) */
-  const flag = (code: string) => [...code.toUpperCase()].map((c) => String.fromCodePoint(0x1f1e6 + c.charCodeAt(0) - 65)).join('');
-  const ageNow = (born: string | null) => (born ? Math.floor((asOf - Date.parse(born)) / YEAR) : '?');
-
-  // ---- population, year by year, with the low/high band the engine computes for it
-  const population = aggregate(ds, {
-    metric: 'population',
-    dimension: dimensionById('none'),
-    resolution: 'year',
-    from: Date.UTC(1960, 0, 1),
-    to: ds.dataEnd,
+  // ---- the lens
+  const LENSES = ['nationality', 'sex', 'age', 'destination'];
+  let by = $state('nationality');
+  const lens = $derived(lensFor(data, by));
+  let lit = $state<string | null>(null);
+  const counts = $derived.by(() => {
+    const n = new Map<string, number>();
+    for (const s of up) n.set(lens.key(s), (n.get(lens.key(s)) ?? 0) + 1);
+    return n;
   });
+  const crew = $derived([...up].sort((a, b) => lens.rank(lens.key(a)) - lens.rank(lens.key(b)) || a.start - b.start));
 
-  const presets: { title: string; blurb: string; params: Record<string, string> }[] = [
-    { title: 'Where people live in space', blurb: 'From capsules to Salyut, Mir, the ISS and Tiangong.', params: { m: 'population', by: 'destination', r: 'year', c: 'stacked' } },
-    { title: 'Whose rockets?', blurb: 'Launch nation over time: the Soviet lead, the Shuttle, China’s rise.', params: { m: 'population', by: 'launchNation', r: 'year', c: 'stacked' } },
-    { title: 'Who has flown', blurb: 'The cumulative count of humans who have been to space, by nationality.', params: { m: 'cumulativePeople', by: 'nationality', r: 'year', c: 'stacked' } },
+  // ---- year by year
+  const population = $derived(aggregate(data, { metric: 'population', dimension: lens, resolution: 'year', from: T0, to: data.dataEnd }));
+  let innerWidth = $state(1440);
+  const narrow = $derived(innerWidth < 900);
+
+  // ---- a figure for each story
+  const flown = data.personStats.filter((p) => p.flights > 0);
+  const nations = lensFor(data, 'nationality').order as string[];
+  const flags = [...new Set(data.stays.map((s) => s.person.nationality[0]))];
+  const women = flown.filter((p) => p.person.sex === 'F').length;
+  const sexes = lensFor(data, 'sex');
+  const share = (() => {
+    const a = aggregate(data, { metric: 'population', dimension: sexes, resolution: 'year', from: T0, to: data.dataEnd });
+    const f = a.series.find((s) => s.key === 'F');
+    return a.x.map((_, i) => (a.total[i] && f ? f.values[i] / a.total[i] : 0));
+  })();
+  const ages = data.stays.flatMap((s) => (s.age === null ? [] : [Math.floor(s.age)]));
+  const [young, old] = [Math.min(...ages), Math.max(...ages)];
+  const byAge = Array.from({ length: old - young + 1 }, (_, i) => ages.filter((a) => a === young + i).length);
+  const cohorts = lensFor(data, 'age');
+
+  // ---- the photograph follows the part of the page crossing mid-screen
+  const PHOTOS: Photo[] = [
+    { id: 'now', path: 'photos/iss-2011', credit: 'NASA · S134-E-010137 · The ISS from a departing Soyuz, 23 May 2011', pos: 'center 40%' },
+    { id: 'years', path: 'photos/apollo-11-launch', credit: 'NASA · GPN-2000-000630 · Apollo 11 lifts off, 16 July 1969', pos: 'center 30%' },
+    { id: 'stories', path: 'photos/mmu-1984', credit: 'NASA · S84-27031 · Bruce McCandless flying untethered, February 1984', pos: 'center' },
+    { id: 'explore', path: 'women/bg-tiangong', credit: 'China Manned Space Engineering Office · Tiangong from Shenzhou 15, 2023 · CC BY 4.0', pos: 'center' },
   ];
+  let part = $state('now');
+  const track = (node: HTMLElement, id: string) => {
+    const io = new IntersectionObserver(([e]) => e.isIntersecting && (part = id), { rootMargin: '-50% 0px -49.5% 0px' });
+    io.observe(node);
+    return { destroy: () => io.disconnect() };
+  };
 </script>
 
-<section class="hero">
-  <div class="photo" aria-hidden="true">
-    <img src={PHOTOS.home.image} alt="" />
-    <div class="scrim side"></div>
-    <div class="scrim fade"></div>
-  </div>
+<svelte:window bind:innerWidth />
 
-  <div class="container hero-grid">
+{#snippet lenses()}
+  <div class="seg" role="group" aria-label="Colour by">
+    {#each LENSES as id (id)}<button class:on={by === id} aria-pressed={by === id} onclick={() => (by = id)}>{lensFor(ds, id).short}</button>{/each}
+  </div>
+{/snippet}
+
+<Backdrop photos={PHOTOS} current={part} dim={part !== 'now'} credited={false} />
+
+<div class="home">
+  <header class="container hero" use:track={'now'}>
     <div class="lead">
-      <p class="kicker">As of {fmtDateTime(new Date(asOf))}</p>
-      <h1>
-        <span class="big">{h.inSpaceNow.length}</span>
-        {h.inSpaceNow.length === 1 ? 'person is' : 'people are'} in space right now.
-      </h1>
+      <p class="kicker">As of {fmtClock(new Date(asOf))}</p>
+      <h1><span class="big">{up.length}</span> {up.length === 1 ? 'person is' : 'people are'} in space right now.</h1>
       <p class="lede">
-        Since Yuri Gagarin's 108-minute flight in 1961, humanity has had a growing presence in space. Today, {fmtInt(h.peopleFlown)} people from {countryCount} countries have spent more than {fmtInt(personYears)} person-years living and working in space. For the past {continuousYears} years, there has been a continuous human presence in Earth orbit. This site uses demographic data to explore the stories and forces shaping our expansion in space.
+        Since Yuri Gagarin’s 108-minute flight in 1961, {fmtInt(h.peopleFlown)} people from {flags.length} countries have spent more than {fmtInt(Math.floor(h.totalPersonDays / 365.25))} person-years living and working in space. This site uses demographic data to explore the stories and forces shaping our expansion in space.
       </p>
-      <div class="cta">
-        <a class="btn primary large" href={router.href('explore')}>Open the explorer <span aria-hidden="true">→</span></a>
+      <a class="btn primary large" href={router.href('explore')}>Open the explorer <span aria-hidden="true">→</span></a>
+    </div>
+    <div class="sky">
+      <div class="globe"><Globe {ds} aboard={up} {lens} flags={by === 'nationality'} highlight={lit} centred size={1.08} /></div>
+      <div class="under">
+        {@render lenses()}
+        <Key {lens} {counts} bind:highlight={lit} onpick={(k) => router.go('explore', { view: 'orbit', by, f: `${by}.${k}` })} label="In space now. Select one to open it in the explorer." />
       </div>
     </div>
+    <ul class="crew" aria-label="In space now">
+      {#each crew as s (s.person.id)}
+        {@const age = ageAt(s.person, asOf)}
+        <li class:dim={lit !== null && lit !== lens.key(s)}>
+          <Flag code={s.person.nationality[0]} w={innerWidth > 1340 || narrow ? 33 : 24} />
+          <div>
+            <b>{#if s.person.wiki}<a href={s.person.wiki} target="_blank" rel="noopener">{s.person.name}</a>{:else}{s.person.name}{/if}</b>
+            <span><i style:background={lens.cat(lens.key(s)).color}></i>{place(s)}{age === null ? '' : `, ${Math.floor(age)}`}</span>
+            <span class="aloft">{aloft(s)}</span>
+          </div>
+        </li>
+      {/each}
+    </ul>
+  </header>
 
-    <div class="card now" id="now">
-      <div class="tabs" role="tablist">
-        <button role="tab" aria-selected={tab === 'demographics'} class:active={tab === 'demographics'} onclick={() => (tab = 'demographics')}>Demographics</button>
-        <button role="tab" aria-selected={tab === 'residents'} class:active={tab === 'residents'} onclick={() => (tab = 'residents')}>Residents</button>
-      </div>
+  <section class="container" use:track={'years'}>
+    <h2>The population of space</h2>
+    <div class="presence">
+      <Presence {ds} title="Time since orbit was last empty" rows={[{ key: 'all', label: 'Someone', some: 'someone', none: 'nobody', one: 'one person', color: '#f0c674', stays: ds.stays }]} />
+    </div>
+    <div class="bar">
+      <p class="lede">Average number of people in space, by year. The most at once: <b>{h.peak.count}</b>, on {fmtDate(new Date(h.peak.t))}.</p>
+      {@render lenses()}
+    </div>
+    <Key {lens} bind:highlight={lit} onpick={(k) => router.go('explore', { by, f: `${by}.${k}` })} label="Categories. Select one to open it in the explorer." />
+    <div class="chart"><TimeChart agg={population} unit="people" height={narrow ? 300 : 340} min={narrow ? 900 : 0} highlight={lit} /></div>
+    <a class="more" href={router.href('explore', { by })}>Open this chart in the explorer <span aria-hidden="true">→</span></a>
+  </section>
 
-      {#if tab === 'demographics'}
-        <div class="rings">
-          {#each rings as r (r.id)}
-            <MiniRing title={r.title} totals={r.totals} href={r.href} />
-          {/each}
-        </div>
-        <div class="hint mono faint">Click a ring to see it over time</div>
-      {:else}
-        <div class="residents">
-          {#each groups as [place, stays]}
-            <div class="place">
-              <div class="label">{place} · {stays.length}</div>
-              <ul>
-                {#each stays as s}
-                  <li>
-                    <img class="flag" src={img(`flags/${s.person.nationality[0].toLowerCase()}.svg`)} alt={flag(s.person.nationality[0])} title={ds.nationByCode.get(s.person.nationality[0])?.name ?? s.person.nationality[0]} />
-                    <span class="name">{s.person.name} <span class="faint">({ageNow(s.person.born)}/{s.person.sex})</span></span>
-                    <span class="mono faint">{ds.dataEnd - s.start < 3_600_000 ? 'just launched' : `day ${dayUp(s.start)}`}</span>
-                  </li>
+  <section class="container" use:track={'stories'}>
+    <h2>Stories</h2>
+    <div class="stories">
+      {#each STORIES as s (s.id)}
+        <a class="story" href={router.href(s.route)}>
+          <img src={s.image} alt={s.alt} loading="lazy" decoding="async" />
+          <div class="text">
+            {#if s.id === 'women'}
+              <p class="figure"><b>{fmtInt(women)}</b> of {fmtInt(flown.length)} people</p>
+              <svg class="mini" viewBox="0 0 {share.length} 1" preserveAspectRatio="none" role="img" aria-label="Women’s share of time in space, 1961 to today. Highest: {fmtPct(Math.max(...share))}.">
+                {#each share as v, i (i)}
+                  <rect x={i + 0.1} width="0.8" y="0" height={1 - v} fill={sexes.cat('M').color} opacity="0.32" />
+                  <rect x={i + 0.1} width="0.8" y={1 - v} height={v} fill={sexes.cat('F').color} />
                 {/each}
-              </ul>
-            </div>
-          {/each}
-        </div>
-      {/if}
+              </svg>
+            {:else if s.id === 'nations'}
+              <p class="figure"><b>{flags.length}</b> nations, {new Set(up.map((q) => q.person.nationality[0])).size} in space now</p>
+              <div class="mini flags" aria-hidden="true">{#each flags as c (c)}<Flag code={c} />{/each}</div>
+            {:else}
+              <p class="figure"><b>{young} to {old}</b> years old at launch</p>
+              <svg class="mini" viewBox="0 0 {byAge.length} {Math.max(...byAge)}" preserveAspectRatio="none" role="img" aria-label="Seats by age at launch, from {young} to {old}.">
+                {#each byAge as n, i (i)}<rect x={i + 0.1} width="0.8" y={Math.max(...byAge) - (n ? Math.max(n, 1.5) : 0)} height={n ? Math.max(n, 1.5) : 0} fill={cohorts.cat(ageCohort(young + i)).color} />{/each}
+              </svg>
+            {/if}
+            <h3>{s.title}</h3>
+            <p>{s.blurb}</p>
+          </div>
+        </a>
+      {/each}
     </div>
-  </div>
-  <div class="container credit-row"><span class="credit">{PHOTOS.home.credit}</span></div>
-</section>
+  </section>
 
-<section class="container population">
-  <div class="section-head">
-    <div>
-      <p class="kicker">1961 to today</p>
-      <h2>The population of space</h2>
+  <section class="container" use:track={'explore'}>
+    <h2>Explore the data</h2>
+    <div class="views">
+      {#each VIEWS as v (v.id)}
+        <a href={router.href('explore', { view: v.id, by })}>
+          <svg width="30" height="30" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={v.icon} /></svg>
+          <h3>{v.label}</h3>
+          <p>{v.blurb}</p>
+        </a>
+      {/each}
     </div>
-    <p class="muted">Average people in space each year. The shaded band spans that year's lowest and highest headcount.</p>
-  </div>
-  <TimeChart agg={population} mode="line" unit="people" height={240} legend={false} />
-  <div class="chart-foot">
-    <span class="mono faint">peak {h.peak.count} · {new Date(h.peak.t).getUTCFullYear()}</span>
-    <a href={router.href('explore', { m: 'population', by: 'none', r: 'year', c: 'line' })}>Open this chart in the explorer <span aria-hidden="true">→</span></a>
-  </div>
-</section>
-
-<section class="container stories">
-  <div class="section-head">
-    <div>
-      <p class="kicker">Stories</p>
-      <h2>Scroll through the data</h2>
+    <div class="cuts scroll-x">
+      {#each CUTS as c (c.id)}
+        <a href={router.href('explore', c.params)}>
+          <img src={c.image} alt={c.alt} loading="lazy" decoding="async" />
+          <h3>{c.title}</h3>
+          <p>{c.blurb}</p>
+        </a>
+      {/each}
     </div>
-    <p class="muted">Each story walks through one question, chart by chart.</p>
-  </div>
-  <div class="story-grid scroll-x">
-    {#each STORIES as s (s.id)}
-      <a class="story" href={s.route ? router.href(s.route) : router.href('explore', s.params)}>
-        <img src={s.image} alt={s.alt} loading="lazy" />
-        <div class="story-scrim"></div>
-        <div class="story-text">
-          <div class="story-name">{s.title}</div>
-          <div class="story-blurb">{s.blurb}</div>
-        </div>
-      </a>
-    {/each}
-  </div>
-  <div class="credit-row"><span class="credit">Photographs: NASA unless noted · Tereshkova: Alexander Mokletsov / RIA Novosti, CC BY-SA 3.0 · Shenzhou 13: CMSEO, CC BY 4.0</span></div>
-</section>
-
-<section class="container">
-  <h2 class="section-title">Start exploring</h2>
-  <div class="presets">
-    {#each presets as p}
-      <a class="card preset" href={router.href('explore', p.params)}>
-        <h3>{p.title}</h3>
-        <p class="muted">{p.blurb}</p>
-        <span class="more">Open in the explorer <span aria-hidden="true">→</span></span>
-      </a>
-    {/each}
-  </div>
-</section>
+    <details>
+      <summary>Photographs</summary>
+      <ul>
+        {#each PHOTOS as p (p.id)}<li>{p.credit}</li>{/each}
+        {#each [...STORIES, ...CUTS] as c (c.id)}<li>{c.alt}: {c.credit}</li>{/each}
+      </ul>
+    </details>
+  </section>
+</div>
 
 <style>
-  /* ---- hero */
+  .home {
+    position: relative;
+    z-index: 1;
+  }
+  section {
+    padding-top: clamp(90px, 14vh, 150px);
+  }
+  section:last-child {
+    padding-bottom: 80px;
+  }
+  section > h2 {
+    margin-bottom: 22px;
+    font-size: clamp(2.2rem, 4.4vw, 3.4rem);
+  }
+  .lede {
+    color: var(--ink-2);
+  }
+  .lede b {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  /* ---- now */
   .hero {
-    position: relative;
-    min-height: clamp(640px, 100vh, 1000px);
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    padding-top: 150px;
-    color: #fff;
-  }
-  .hero > .container {
-    width: 100%;
-  }
-  .hero .photo img {
-    object-position: center 40%;
-  }
-  .scrim.side {
-    background: linear-gradient(90deg, rgba(6, 8, 15, 0.88) 0%, rgba(6, 8, 15, 0.55) 45%, rgba(6, 8, 15, 0.15) 100%);
-  }
-  .scrim.fade {
-    background: linear-gradient(180deg, rgba(6, 8, 15, 0.55) 0%, rgba(6, 8, 15, 0) 25%, rgba(6, 8, 15, 0) 60%, var(--bg) 100%);
-  }
-  .hero-grid {
-    position: relative;
+    min-height: 100vh;
+    min-height: 100svh;
     display: grid;
-    grid-template-columns: minmax(0, 640px) 400px;
-    justify-content: space-between;
-    align-items: start;
-    gap: 40px;
-    flex: 1;
+    grid-template: 'lead sky' 1fr 'crew crew' auto / minmax(0, 560px) minmax(0, 1fr);
+    gap: 24px 40px;
+    padding-top: 84px;
+    padding-bottom: 40px;
   }
   .lead {
-    display: flex;
-    flex-direction: column;
-    gap: 22px;
+    grid-area: lead;
+    align-self: center;
   }
   .kicker {
-    margin: 0;
+    margin: 0 0 18px;
+    font-variant-numeric: tabular-nums;
   }
-  .hero h1 {
-    color: #fff;
-    font-size: clamp(2.6rem, 4.4vw, 4rem);
+  h1 {
+    margin: 0 0 18px;
+    font-size: clamp(2.6rem, 4.3vw, 3.9rem);
     line-height: 1.02;
-    margin: 0;
+    text-wrap: balance;
   }
   .big {
     display: block;
-    font-size: clamp(9rem, 14vw, 12.5rem);
-    line-height: 0.85;
+    margin-bottom: 4px;
+    font-size: clamp(8.5rem, 15vw, 13.5rem);
+    line-height: 0.82;
     color: var(--gold);
-    margin-bottom: 6px;
+    text-shadow: 0 0 70px rgba(240, 198, 116, 0.35);
   }
-  .lede {
-    max-width: 560px;
-    color: var(--ink-2);
-    font-size: 1.05rem;
-    margin: 0;
+  .lead .lede {
+    max-width: 520px;
+    margin-bottom: 22px;
+    font-size: 1.02rem;
   }
-  .cta {
+  .sky {
+    grid-area: sky;
+    display: flex;
+    flex-direction: column;
+    min-height: 480px;
+  }
+  .globe {
+    position: relative;
+    flex: 1;
+  }
+  .under {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px;
+    align-items: center;
+    justify-content: center;
+    gap: 8px 26px;
   }
-  .credit-row {
-    position: relative;
-    display: flex;
-    justify-content: flex-end;
-    padding-top: 18px;
-    padding-bottom: 24px;
-  }
-
-  /* ---- the "now" card: demographics / residents */
-  .now {
-    padding: 14px 18px 16px;
-    margin-top: 130px;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-  }
-  .tabs {
-    display: flex;
-    gap: 4px;
-    border-bottom: 1px solid var(--line);
-    padding-bottom: 10px;
-  }
-  .tabs button {
-    height: 32px;
-    padding: 0 12px;
-    border: 0;
-    border-radius: 8px;
-    background: none;
-    font-weight: 500;
-    font-size: 0.88rem;
-    color: var(--ink-2);
-  }
-  .tabs button:hover {
-    color: #fff;
-    background: rgba(255, 255, 255, 0.08);
-  }
-  .tabs button.active {
-    color: #fff;
-    background: rgba(255, 255, 255, 0.12);
-  }
-  .rings {
+  .crew {
+    grid-area: crew;
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 4px;
-  }
-  .hint {
-    font-size: 0.68rem;
-    letter-spacing: 0.04em;
-    text-align: center;
-  }
-  .residents {
-    display: flex;
-    flex-direction: column;
-    gap: 18px;
-  }
-  .residents .label {
-    margin-bottom: 8px;
-  }
-  .residents ul {
-    list-style: none;
-    padding: 0;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0 24px;
     margin: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    font-size: 0.93rem;
+    padding: 0;
+    list-style: none;
   }
-  .residents li {
+  .crew li {
     display: flex;
-    align-items: baseline;
-    gap: 8px;
+    gap: 12px;
+    padding: 11px 0 10px;
+    border-top: 1px solid var(--line-strong);
+    transition: opacity 0.2s;
   }
-  .residents .name {
+  .crew li.dim {
+    opacity: 0.35;
+  }
+  .crew li > div {
     flex: 1;
     min-width: 0;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0 8px;
+    line-height: 1.4;
   }
-  .residents .mono {
+  .crew b {
+    grid-column: 1 / -1;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .crew a {
+    color: var(--ink);
+  }
+  .crew a:hover {
+    color: var(--gold);
+  }
+  .crew span {
+    font-size: 0.82rem;
+    white-space: nowrap;
+    color: var(--ink-2);
+  }
+  .crew i {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    margin-right: 6px;
+    border-radius: 50%;
+  }
+  .crew .aloft {
+    font-family: var(--font-mono);
     font-size: 0.78rem;
+    line-height: 1.55;
+    font-variant-numeric: tabular-nums;
   }
-  .flag {
-    width: 20px;
-    height: 14px;
-    object-fit: cover;
-    border-radius: 2px;
-    align-self: center;
-    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12);
+  .crew :global(.flag) {
+    margin-top: 3px;
   }
 
-  /* ---- population chart */
-  .population {
-    margin-top: 72px;
+  /* ---- year by year */
+  .presence {
+    margin-bottom: 64px;
   }
-  .section-head {
+  .bar {
     display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     justify-content: space-between;
-    align-items: flex-end;
-    gap: 24px;
-    margin-bottom: 18px;
+    gap: 10px 24px;
+    margin-bottom: 6px;
   }
-  .section-head .kicker {
-    margin-bottom: 8px;
-  }
-  .section-head h2,
-  .section-head p {
+  .bar .lede {
     margin: 0;
   }
-  .section-head p {
-    max-width: 420px;
-    font-size: 0.92rem;
-    text-align: right;
-  }
-  .chart-foot {
-    display: flex;
-    justify-content: space-between;
-    gap: 16px;
-    margin-top: 6px;
-    font-size: 0.85rem;
-  }
-  .chart-foot .mono {
-    font-size: 0.72rem;
+  .chart {
+    margin: 12px 0 14px;
   }
 
   /* ---- stories */
   .stories {
-    margin-top: 72px;
-  }
-  .story-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-    gap: 10px;
-    overflow: visible;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
   }
   .story {
     position: relative;
-    display: block;
-    height: 250px;
-    border-radius: 12px;
+    display: flex;
+    align-items: flex-end;
+    height: 520px;
     overflow: hidden;
+    border: 1px solid var(--line-strong);
+    border-radius: 18px;
+    background: #0a0d18;
     color: var(--ink);
-    border: 1px solid var(--line);
-    transition: transform 0.2s, border-color 0.2s;
-  }
-  .story:hover {
-    transform: translateY(-3px);
-    border-color: var(--line-strong);
-    color: var(--ink);
+    transition: border-color 0.2s;
   }
   .story img {
     position: absolute;
-    inset: 0;
+    inset: 0 0 auto;
     width: 100%;
-    height: 100%;
+    height: 78%;
     object-fit: cover;
-    filter: saturate(0.9);
-    transition: transform 0.4s;
+    object-position: 50% 22%;
+    transition: scale 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .story::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(8, 11, 22, 0) 22%, rgba(8, 11, 22, 0.82) 52%, #080b16 74%);
+  }
+  .story:hover,
+  .story:focus-visible {
+    border-color: var(--gold);
+    color: var(--ink);
   }
   .story:hover img {
-    transform: scale(1.04);
+    scale: 1.04;
   }
-  .story-scrim {
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(180deg, rgba(6, 8, 15, 0.1) 0%, rgba(6, 8, 15, 0) 30%, rgba(6, 8, 15, 0.94) 100%);
+  .text {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    padding: 22px 24px;
   }
-  .story-text {
-    position: absolute;
-    left: 14px;
-    right: 14px;
-    bottom: 14px;
+  .text h3 {
+    margin: 18px 0 3px;
+    font-size: 2rem;
   }
-  .story-name {
-    font-family: var(--font-display);
-    font-size: 1.55rem;
-    line-height: 1;
-  }
-  .story-blurb {
-    font-size: 0.78rem;
+  .text p {
+    margin: 0;
     color: var(--ink-2);
-    margin-top: 6px;
-    line-height: 1.3;
   }
-  .stories .credit-row {
-    padding-top: 12px;
-    padding-bottom: 0;
+  .figure b {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: 3.6rem;
+    line-height: 1;
+    color: var(--ink);
   }
-
-  /* ---- presets */
-  .section-title {
-    margin: 64px 0 18px;
+  .figure b {
+    margin-right: 0.12em;
   }
-  .presets {
+  .mini {
+    display: block;
+    width: 100%;
+    height: 72px;
+    margin-top: 10px;
+  }
+  .flags {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
+    grid-template-columns: repeat(13, 1fr);
+    align-content: space-between;
+    gap: 4px;
+    height: auto;
+    min-height: 72px;
   }
-  .preset {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding: 20px 20px 18px;
-    color: var(--ink);
-    transition: transform 0.15s, border-color 0.15s;
-  }
-  .preset:hover {
-    transform: translateY(-2px);
-    border-color: var(--accent);
-    color: var(--ink);
-  }
-  .preset h3 {
-    margin: 0;
-  }
-  .preset p {
-    margin: 0;
-    font-size: 0.9rem;
-  }
-  .preset .more {
-    margin-top: auto;
-    padding-top: 10px;
-    font-size: 0.85rem;
-    color: var(--accent-ink);
+  .flags :global(.flag) {
+    width: 100% !important;
+    height: auto !important;
+    aspect-ratio: 3 / 2;
   }
 
-  /* ---- responsive */
-  @media (max-width: 1100px) {
-    .presets {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* ---- ways in to the explorer */
+  .views {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    border-top: 1px solid var(--line-strong);
+    border-bottom: 1px solid var(--line-strong);
+  }
+  .views a {
+    padding: 22px 16px 20px;
+    border-left: 1px solid var(--line);
+    color: var(--ink);
+    transition: background 0.2s;
+  }
+  .views a:first-child {
+    border-left: 0;
+  }
+  .views a:hover {
+    background: var(--bg-muted);
+  }
+  .views svg {
+    display: block;
+    margin-bottom: 14px;
+    color: var(--gold);
+  }
+  .views h3,
+  .cuts h3 {
+    margin: 0 0 3px;
+    font-size: 1.4rem;
+  }
+  .views p,
+  .cuts p {
+    margin: 0;
+    font-size: 0.86rem;
+    line-height: 1.4;
+    color: var(--ink-2);
+  }
+  .cuts {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 16px;
+    margin-top: 34px;
+  }
+  .cuts a {
+    color: var(--ink);
+  }
+  .cuts img {
+    display: block;
+    width: 100%;
+    height: 128px;
+    margin-bottom: 11px;
+    border-radius: 10px;
+    object-fit: cover;
+    object-position: 50% 30%;
+    opacity: 0.86;
+    transition: opacity 0.2s;
+  }
+  .cuts a:hover img {
+    opacity: 1;
+  }
+  .cuts a:hover h3 {
+    color: var(--gold);
+  }
+  a:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 3px;
+  }
+  details {
+    margin-top: 44px;
+    font-size: 0.86rem;
+    color: var(--ink-2);
+  }
+  summary {
+    cursor: pointer;
+  }
+  details ul {
+    margin: 8px 0 0;
+    padding-left: 18px;
+  }
+
+  @media (max-width: 1340px) {
+    .crew {
+      column-gap: 16px;
+    }
+    .crew li {
+      gap: 9px;
+    }
+    .crew .aloft {
+      font-size: 0.72rem;
     }
   }
-  @media (max-width: 860px) {
-    .hero {
-      min-height: 0;
-      padding-top: 110px;
-    }
-    .hero .photo img {
-      object-position: 62% 40%;
-    }
-    .scrim.side {
-      background: none;
-    }
-    .scrim.fade {
-      background: linear-gradient(180deg, rgba(6, 8, 15, 0.6) 0%, rgba(6, 8, 15, 0.35) 30%, rgba(6, 8, 15, 0.85) 65%, var(--bg) 100%);
-    }
-    .hero-grid {
-      grid-template-columns: 1fr;
-      gap: 28px;
-    }
-    .big {
-      font-size: clamp(7rem, 38vw, 9.5rem);
-    }
-    .now {
-      margin-top: 0;
-    }
-    .rings {
+  @media (max-width: 1240px) {
+    .crew {
       grid-template-columns: repeat(4, minmax(0, 1fr));
     }
-    .section-head {
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 6px;
+    .views {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
     }
-    .section-head p {
-      text-align: left;
+    .views a {
+      border-bottom: 1px solid var(--line);
     }
-    .story-grid {
-      display: flex;
-      gap: 10px;
-      overflow-x: auto;
-      margin: 0 calc(-1 * var(--gutter));
-      padding: 0 var(--gutter) 6px;
-      scroll-snap-type: x mandatory;
+    .views a:nth-child(5) {
+      border-left: 0;
     }
-    .story {
-      flex: 0 0 200px;
-      height: 220px;
-      scroll-snap-align: start;
+    .cuts {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
-  @media (max-width: 600px) {
-    .rings {
+  @media (max-width: 899px) {
+    .hero {
+      min-height: 0;
+      grid-template: 'lead' auto 'sky' auto 'crew' auto / minmax(0, 1fr);
+      gap: 10px;
+      padding-top: 78px;
+    }
+    .kicker {
+      margin-bottom: 14px;
+      font-size: 0.68rem;
+      letter-spacing: 0.1em;
+    }
+    .big {
+      font-size: clamp(7rem, 36vw, 10rem);
+    }
+    .sky {
+      min-height: 0;
+    }
+    .globe {
+      flex: none;
+      height: min(330px, 86vw);
+      margin: 0 calc(-1 * var(--gutter));
+    }
+    .under {
+      display: grid;
+      justify-content: stretch;
+      gap: 6px;
+    }
+    .crew {
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      margin-top: 8px;
+    }
+    .presence {
+      margin-bottom: 44px;
+    }
+    .stories {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .story {
+      height: 460px;
+    }
+    .cuts {
+      display: flex;
+      margin-right: calc(-1 * var(--gutter));
+      margin-left: calc(-1 * var(--gutter));
+      padding: 0 var(--gutter);
+    }
+    .cuts a {
+      flex: 0 0 210px;
+    }
+  }
+  @media (max-width: 620px) {
+    .views {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    .presets {
-      grid-template-columns: 1fr;
+    .views a:nth-child(odd) {
+      border-left: 0;
+      padding-left: 0;
     }
-    .chart-foot .mono {
-      display: none;
+    .views a:first-child {
+      grid-column: 1 / -1;
+    }
+    .views a:nth-child(even) {
+      border-left: 0;
+      padding-left: 0;
     }
   }
 </style>

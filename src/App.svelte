@@ -3,6 +3,7 @@
   import { loadDataset } from '$lib/data/load';
   import Nav from '$lib/ui/Nav.svelte';
   import Footer from '$lib/ui/Footer.svelte';
+  import { STORIES } from '$lib/stories';
   import type { Component } from 'svelte';
   import type { Dataset } from '$lib/data/types';
   import type { Route } from '$lib/router.svelte';
@@ -13,10 +14,10 @@
   const VIEWS: Record<Route, () => Promise<{ default: View }>> = {
     home: () => import('$lib/views/Home.svelte'),
     explore: () => import('$lib/views/Explorer.svelte'),
-    missions: () => import('$lib/views/Missions.svelte'),
-    people: () => import('$lib/views/People.svelte'),
     about: () => import('$lib/views/About.svelte'),
     'women-in-space': () => import('$lib/views/stories/WomenInSpace.svelte'),
+    'nations-in-space': () => import('$lib/views/stories/NationsInSpace.svelte'),
+    'generations-in-space': () => import('$lib/views/stories/GenerationsInSpace.svelte'),
   };
   let views = $state.raw<Partial<Record<Route, View>>>({});
   let viewError = $state(false);
@@ -30,6 +31,11 @@
     load(router.route).catch(() => (viewError = true));
   });
   const View = $derived(views[router.route]);
+  const TITLES: Partial<Record<Route, string>> = {
+    explore: 'Explorer',
+    about: 'About',
+    ...Object.fromEntries(STORIES.map((s) => [s.route, s.title])),
+  };
 
   const data = loadDataset();
   data
@@ -38,6 +44,9 @@
 </script>
 
 <svelte:window onclick={router.onclick} />
+<svelte:head>
+  <title>{TITLES[router.route] ? `${TITLES[router.route]} · ` : ''}The Population of Space</title>
+</svelte:head>
 
 <div class="app">
   <Nav />
@@ -52,7 +61,7 @@
       {@render loading()}
     {:then ds}
       {#if View}
-        <View {ds} />
+        {#key router.visit}<View {ds} />{/key}
       {:else if viewError}
         <div class="container loading"><p>Could not load this page. <a href={location.href} target="_self" onclick={() => location.reload()}>Try again</a></p></div>
       {:else}

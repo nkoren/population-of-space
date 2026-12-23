@@ -1,18 +1,7 @@
-// Curated content for the "Women in space" story: the moments it annotates and the eras it is
-// told in. The explorer shows the same moments when the population is broken down by sex.
+// Curated content for the "Women in space" story: the moments it annotates and its photographs.
+// The explorer shows the same moments when the population is divided by sex.
 import { img } from '$lib/eras';
-
-export interface Moment {
-  /** flight id; its launch date and Wikipedia link come from the dataset */
-  flight: string;
-  title: string;
-  sub: string;
-  image?: string;
-  alt?: string;
-  credit?: string;
-  /** CSS object-position for the portrait crop */
-  focus?: string;
-}
+import type { Backdrop, Moment } from './story';
 
 /** In launch order. */
 export const WOMEN_IN_SPACE_MOMENTS: Moment[] = [
@@ -86,40 +75,11 @@ export const WOMEN_IN_SPACE_MOMENTS: Moment[] = [
   { flight: 'artemis-ii', title: 'Christina Koch: First Woman to Fly to the Moon', sub: 'Artemis II · April 2026' },
 ];
 
-export interface StoryEra {
-  id: string;
-  name: string;
-  /** Years the timeline shows; `to: null` means through today. */
-  from: number;
-  to: number | null;
-  /** One neutral line under the name. */
-  blurb: string;
-  /** Where the globe opens for this era. */
-  open: string;
-}
-
-export const WOMEN_ERAS: StoryEra[] = [
-  { id: 'race', name: 'First space race', from: 1961, to: 1981, blurb: 'Vostok to Salyut 6', open: '1961-04-12T06:30:00Z' },
-  { id: 'shuttle-mir', name: 'Shuttle and Mir', from: 1981, to: 2000.83, blurb: 'Larger crews, longer stays', open: '1981-04-12T18:00:00Z' },
-  { id: 'iss', name: 'International Space Station', from: 2000.83, to: 2020.4, blurb: 'Continuous occupation begins', open: '2000-11-03T00:00:00Z' },
-  { id: 'dragon', name: 'Dragon and Tiangong', from: 2020.4, to: null, blurb: 'Two stations, private crews, the Moon', open: '2020-05-31T18:00:00Z' },
-];
-
-export interface Backdrop {
-  id: string;
-  file: string;
-  credit: string;
-  pos: string;
-}
-
-/**
- * One photograph per part of the story. Files are `public/img/women/<file>-{800,1600}.webp`,
- * re-encoded from the originals in `public/img/`.
- */
+/** Photographs re-encoded from the originals in `public/img/`. */
 export const WOMEN_BACKDROPS: Backdrop[] = [
-  { id: 'race', file: 'bg-vostok', credit: 'Vostok 1 on the pad at Baikonur, 12 April 1961 · public domain', pos: 'center 30%' },
-  { id: 'shuttle-mir', file: 'bg-mir', credit: 'NASA · STS071-S-072 · Atlantis docked to Mir, seen from Soyuz, 4 July 1995', pos: 'center' },
-  { id: 'iss', file: 'bg-kibo', credit: 'NASA · S131-E-010002 · STS-131 and Expedition 23 crews in Kibo, 14 April 2010', pos: 'center 40%' },
-  { id: 'dragon', file: 'bg-shenzhou', credit: 'China Manned Space Engineering Office · Shenzhou 13 spacewalk, 2021 · CC BY 4.0', pos: 'center 30%' },
-  { id: 'after', file: 'bg-tiangong', credit: 'China Manned Space Engineering Office · Tiangong from Shenzhou 15, 2023 · CC BY 4.0', pos: 'center' },
+  { id: 'race', path: 'women/bg-vostok', credit: 'Vostok 1 on the pad at Baikonur, 12 April 1961 · public domain', pos: 'center 30%' },
+  { id: 'shuttle-mir', path: 'women/bg-mir', credit: 'NASA · STS071-S-072 · Atlantis docked to Mir, seen from Soyuz, 4 July 1995', pos: 'center' },
+  { id: 'iss', path: 'women/bg-kibo', credit: 'NASA · S131-E-010002 · STS-131 and Expedition 23 crews in Kibo, 14 April 2010', pos: 'center 40%' },
+  { id: 'dragon', path: 'women/bg-shenzhou', credit: 'China Manned Space Engineering Office · Shenzhou 13 spacewalk, 2021 · CC BY 4.0', pos: 'center 30%' },
+  { id: 'after', path: 'women/bg-tiangong', credit: 'China Manned Space Engineering Office · Tiangong from Shenzhou 15, 2023 · CC BY 4.0', pos: 'center' },
 ];

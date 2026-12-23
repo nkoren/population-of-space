@@ -1,685 +1,715 @@
 <script lang="ts">
-  import type { Dataset, Stay } from '$lib/data/types';
-  import { aggregate, seriesTotals, METRICS, metricById, type MetricId, type Resolution } from '$lib/data/engine';
-  import { DIMENSIONS, dimensionById, orderOf } from '$lib/data/dimensions';
+  /**
+   * The explorer: seven views of one selection. The lens (how people are divided and coloured), the
+   * filters, the years and the suborbital switch are shared by every view and mirrored to the
+   * address bar, so any state can be linked to. A view's code is fetched when it is first opened.
+   */
   import TimeChart, { type ChartMode } from '$lib/charts/TimeChart.svelte';
-  import RingChart from '$lib/charts/RingChart.svelte';
-  import Moments from '$lib/charts/Moments.svelte';
-  import ChipGroup from '$lib/ui/ChipGroup.svelte';
-  import SelectGroup from '$lib/ui/SelectGroup.svelte';
-  import { tick } from 'svelte';
-  import { router } from '$lib/router.svelte';
-  import { ERAS, PHOTOS } from '$lib/eras';
-  import { fmtValue, fmtYear, fmtMonth, fmtDateTime, fmtDate } from '$lib/format';
-  import { WOMEN_IN_SPACE_MOMENTS } from '$lib/data/women';
+  import { DIMENSIONS, dimensionById } from '$lib/data/dimensions';
+  import { METRICS, aggregate, metricById, type MetricId, type Resolution } from '$lib/data/engine';
+  import { filterText, lensFor, matcher, parseFilter, type Filter } from '$lib/data/lens';
+  import type { Backdrop as Photo, Moment } from '$lib/data/story';
+  import { orbital, still, yearOf } from '$lib/data/time';
+  import type { Dataset } from '$lib/data/types';
+  import { ERAS } from '$lib/eras';
+  import { VIEWS, type ViewId } from '$lib/explorer';
+  import { fmtDate, fmtDateTime, fmtDays, fmtInt, fmtMonth, fmtPct, fmtValue, fmtYear, fmtYears } from '$lib/format';
+  import { untrack } from 'svelte';
+  import { router, type Route } from '$lib/router.svelte';
+  import Backdrop from '$lib/viz/Backdrop.svelte';
+  import Brush from '$lib/viz/Brush.svelte';
+  import Filters from '$lib/viz/Filters.svelte';
+  import Flag from '$lib/viz/Flag.svelte';
+  import Key from '$lib/viz/Key.svelte';
+  import type { Arrangement } from '$lib/viz/People.svelte';
 
   let { ds }: { ds: Dataset } = $props();
+  // svelte-ignore state_referenced_locally
+  const data = ds;
+  const [MIN, MAX] = [1961, yearOf(data.dataEnd)];
 
-  // 1960 rather than 1961 so a full-range chart starts from zero before Gagarin.
-  const minYear = 1960;
-  const maxYear = new Date(ds.dataEnd).getUTCFullYear();
+  // ---------------------------------------------------------------- the views
+  const once = <T,>(f: () => Promise<T>) => {
+    let p: Promise<T> | undefined;
+    return () => (p ??= f());
+  };
+  const LOAD = {
+    orbit: once(() => import('$lib/viz/Orbit.svelte')),
+    people: once(() => import('$lib/viz/People.svelte')),
+    ages: once(() => import('$lib/viz/Lexis.svelte')),
+    map: once(() => import('$lib/viz/WorldMap.svelte')),
+    missions: once(() => import('$lib/viz/Missions.svelte')),
+    compare: once(() => import('$lib/viz/Compare.svelte')),
+  };
+  const PHOTOS: Photo[] = [
+    { id: 'time', path: 'photos/iss-2011', credit: 'NASA · S134-E-010137 · The ISS from a departing Soyuz, 23 May 2011', pos: 'center' },
+    { id: 'orbit', path: 'women/bg-tiangong', credit: 'China Manned Space Engineering Office · Tiangong from Shenzhou 15, 2023 · CC BY 4.0', pos: 'center' },
+    { id: 'people', path: 'photos/iss-thirteen-2009', credit: 'NASA · STS-127 and Expedition 20 crews aboard the ISS, July 2009', pos: 'center 40%' },
+    { id: 'ages', path: 'photos/glenn-sts95-1998', credit: 'NASA · John Glenn aboard Discovery, STS-95, 1998', pos: 'center 25%' },
+    { id: 'map', path: 'photos/mmu-1984', credit: 'NASA · S84-27031 · Bruce McCandless flying untethered, February 1984', pos: 'center' },
+    { id: 'missions', path: 'photos/apollo-11-launch', credit: 'NASA · GPN-2000-000630 · Apollo 11 lifts off, 16 July 1969', pos: 'center 30%' },
+    { id: 'compare', path: 'women/bg-mir', credit: 'NASA · STS071-S-072 · Atlantis docked to Mir, seen from Soyuz, 4 July 1995', pos: 'center' },
+  ];
 
-  // ---- state, mirrored to the query string so views are shareable
+  // ---------------------------------------------------------------- state, from the address bar and back to it
   const q = router.query;
-  let metric = $state<MetricId>((q.get('m') as MetricId) ?? 'population');
-  let by = $state(q.get('by') ?? 'destination');
-  let res = $state<Resolution>((q.get('r') as Resolution) ?? 'year');
-  let mode = $state<ChartMode>((q.get('c') as ChartMode) ?? 'stacked');
-  let from = $state(clampYear(+(q.get('from') ?? minYear)));
-  let to = $state(clampYear(+(q.get('to') ?? maxYear)));
+  const year = (v: string | null, or: number) => (v && Number.isFinite(+v) ? Math.max(MIN, Math.min(MAX, Math.round(+v))) : or);
+  const oneOf = <T extends string>(v: string | null, list: readonly T[], or: T): T => (list.includes(v as T) ? (v as T) : or);
+  // Links from before the views were brought together: a ring chart is now a comparison, and one
+  // filter was spelled in two parameters.
+  const old = q.get('fd') && q.get('fv') ? { [dimensionById(q.get('fd')!).id]: q.get('fv')!.split(',').filter(Boolean) } : {};
+
+  let view = $state<ViewId>(q.get('c') === 'ring' ? 'compare' : oneOf(q.get('view'), VIEWS.map((v) => v.id), 'time'));
+  let by = $state(q.get('by') ? dimensionById(q.get('by')!).id : 'nationality');
+  let filter = $state.raw<Filter>({ ...old, ...parseFilter(q.get('f')) });
+  let from = $state(year(q.get('from'), MIN));
+  // svelte-ignore state_referenced_locally
+  let to = $state(Math.max(from, year(q.get('to'), MAX)));
   let suborbital = $state(q.get('sub') !== '0');
+  // Over time
+  let metric = $state<MetricId>(metricById(q.get('m') ?? '').id);
+  let res = $state<Resolution>(oneOf(q.get('r'), ['year', 'month', 'exact'], 'year'));
+  let chart = $state<ChartMode>(oneOf(q.get('c'), ['stacked', 'line', 'share'], 'stacked'));
   let bands = $state(q.get('nb') !== '1');
-  // Filter: keep only stays whose value in one dimension is among the chosen keys.
-  let filterBy = $state(q.get('fd') ?? 'none');
-  let filterVals = $state<string[]>((q.get('fv') ?? '').split(',').filter(Boolean));
-  let showAllValues = $state(false);
+  // The other views
+  let t = $state(Date.parse(q.get('t') ?? '') || data.dataEnd);
+  let table = $state(q.get('table') === '1');
+  let arrangement = $state<Arrangement>(oneOf(q.get('mode'), ['first', 'days', 'age', 'group'], 'first'));
+  let missions = $state<'year' | 'length'>(oneOf(q.get('mode'), ['year', 'length'], 'year'));
+  let mean = $state(q.get('mean') === '1');
+  let split = $state(q.get('split') ?? 'time');
 
-  function clampYear(y: number) {
-    return Number.isFinite(y) ? Math.min(maxYear, Math.max(minYear, Math.round(y))) : minYear;
-  }
   $effect(() => {
-    router.replaceQuery({
-      m: metric,
-      by,
-      r: res,
-      c: mode,
-      from: String(from),
-      to: String(to),
-      ...(suborbital ? {} : { sub: '0' }),
-      ...(bands ? {} : { nb: '1' }),
-      ...(filterActive ? { fd: filterBy, fv: filterVals.join(',') } : {}),
-    });
+    const p: Record<string, string> = {};
+    if (view !== 'time') p.view = view;
+    p.by = by;
+    const f = filterText(filter);
+    if (f) p.f = f;
+    if (from !== MIN) p.from = String(from);
+    if (to !== MAX) p.to = String(to);
+    if (!suborbital) p.sub = '0';
+    if (view === 'time') {
+      if (metric !== 'population') p.m = metric;
+      if (res !== 'year') p.r = res;
+      if (chart !== 'stacked') p.c = chart;
+      if (!bands) p.nb = '1';
+    }
+    if (view === 'orbit' && t < data.dataEnd) p.t = new Date(t).toISOString().slice(0, 16) + 'Z';
+    if (view === 'people' && arrangement !== 'first') p.mode = arrangement;
+    if (view === 'missions' && missions !== 'year') p.mode = missions;
+    if (view === 'ages' && mean) p.mean = '1';
+    if (view === 'compare' && split !== 'time') p.split = split;
+    if (table && ['time', 'people', 'missions'].includes(view)) p.table = '1';
+    untrack(() => router.replaceQuery(p));
   });
 
-  const m = $derived(metricById(metric));
-  const dim = $derived(dimensionById(by));
-  const filterDim = $derived(dimensionById(filterBy));
-  const filterActive = $derived(filterDim.id !== 'none' && filterVals.length > 0);
-  /** Every value the filter dimension takes across the dataset, ordered like the chart would order it. */
-  const filterOptions = $derived.by(() => {
-    if (filterDim.id === 'none') return [];
-    const days = new Map<string, number>();
-    for (const s of ds.stays) {
-      const k = filterDim.key(s);
-      days.set(k, (days.get(k) ?? 0) + s.days);
+  // ---------------------------------------------------------------- the selection
+  const lens = $derived(lensFor(data, by, filter.nationality ?? []));
+  const pass = $derived(matcher(filter));
+  const [a, b] = $derived([Date.UTC(from, 0, 1), Math.min(Date.UTC(to + 1, 0, 1), data.dataEnd)]);
+  /** Every stay the filters keep, whatever the years. */
+  const matched = $derived(data.stays.filter((s) => (suborbital || orbital(s)) && pass(s)));
+  /** Those launched in the chosen years. */
+  const chosen = $derived(matched.filter((s) => s.start >= a && s.start < b));
+  const people = $derived(new Set(chosen.map((s) => s.person.id)).size);
+  const days = $derived(chosen.reduce((n, s) => n + s.days, 0));
+  const allDays = $derived(data.stays.reduce((n, s) => n + (s.start >= a && s.start < b ? s.days : 0), 0));
+
+  /** People in each category of the lens, counting what choosing it would add. */
+  const counts = $derived.by(() => {
+    const rest = matcher({ ...filter, [by]: [] });
+    const who = new Map<string, Set<string>>();
+    for (const s of data.stays) {
+      if (s.start < a || s.start >= b || !(suborbital || orbital(s)) || !rest(s)) continue;
+      const k = lens.key(s);
+      (who.get(k) ?? who.set(k, new Set()).get(k)!).add(s.person.id);
     }
-    const order = orderOf(filterDim, ds);
-    return [...days.entries()]
-      .sort((a, b) => {
-        const ia = order.indexOf(a[0]);
-        const ib = order.indexOf(b[0]);
-        if (ia !== -1 || ib !== -1) return (ia === -1 ? 1e9 : ia) - (ib === -1 ? 1e9 : ib);
-        return b[1] - a[1];
-      })
-      .map(([id]) => ({ id, label: filterDim.labelOf(id, ds) }));
+    return new Map([...who].map(([k, v]) => [k, v.size]));
   });
-  const filterLabel = $derived(filterActive ? filterVals.map((v) => filterDim.labelOf(v, ds)).join(', ') : '');
-  function setFilterBy(id: string) {
-    filterBy = id;
-    filterVals = [];
-    showAllValues = false;
+  let lit = $state<string | null>(null);
+
+  function toggle(dimension: string, key: string) {
+    const had = filter[dimension] ?? [];
+    // With two values, choosing one replaces the other: both together would be no filter at all.
+    const pair = new Set(data.stays.map(dimensionById(dimension).key)).size <= 2;
+    const next = had.includes(key) ? had.filter((k) => k !== key) : pair ? [key] : [...had, key];
+    filter = { ...filter, [dimension]: next };
   }
-  function toggleValue(id: string) {
-    // A two-valued dimension (sex, sector) behaves as a switch: picking one replaces the other,
-    // since selecting both is the same as no filter at all.
-    if (filterOptions.length <= 2) {
-      filterVals = filterVals.includes(id) ? [] : [id];
-      return;
-    }
-    filterVals = filterVals.includes(id) ? filterVals.filter((v) => v !== id) : [...filterVals, id];
-  }
-  const stayFilter = $derived((s: Stay) => (suborbital || s.up.destination !== 'suborbital') && (!filterActive || filterVals.includes(filterDim.key(s))));
-  const effectiveRes = $derived<Resolution>(!m.supportsExact && res === 'exact' ? 'month' : res);
-  const agg = $derived(
-    aggregate(ds, {
-      metric,
-      dimension: dim,
-      resolution: effectiveRes,
-      from: Date.UTC(from, 0, 1),
-      to: Math.min(Date.UTC(to + 1, 0, 1), ds.dataEnd),
-      filter: stayFilter,
-    }),
+  const kept = $derived(
+    Object.entries(filter).flatMap(([id, keys]) => keys.map((key) => ({ id, key, label: key === 'other' && id === 'nationality' ? 'Other nations' : dimensionById(id).labelOf(key, data) }))),
   );
+  let filters: Filters;
 
-  const ring = $derived(mode === 'ring');
-  const ringData = $derived(seriesTotals(agg));
-  const title = $derived((dim.id === 'none' ? m.label : `${m.label} by ${dim.label.toLowerCase()}`) + (filterActive ? ` · ${filterLabel}` : ''));
-  const subtitle = $derived.by(() => {
-    if (ring) {
-      const what = m.id === 'population' ? 'Person-days in space' : m.cumulative ? `${m.label} at the end of ${to}` : m.label;
-      return `${what}, ${from}–${to}${filterActive ? `, ${filterDim.label.toLowerCase()}: ${filterLabel}` : ''}${suborbital ? '' : ', excluding suborbital flights'}.`;
-    }
-    const r = effectiveRes === 'exact' ? 'at every launch and landing' : effectiveRes === 'year' ? 'per year' : 'per month';
-    const what = m.id === 'population' ? (effectiveRes === 'exact' ? 'Headcount' : 'Average headcount') : m.label;
-    return `${what} ${r}, ${from}–${to}${filterActive ? `, ${filterDim.label.toLowerCase()}: ${filterLabel}` : ''}${suborbital ? '' : ', excluding suborbital flights'}.`;
+  // ---------------------------------------------------------------- moments, for the lenses that have a story
+  const TOLD: Record<string, { route: Route; title: string; moments: () => Promise<Moment[]> }> = {
+    sex: { route: 'women-in-space', title: 'Women in space', moments: () => import('$lib/data/women').then((m) => m.WOMEN_IN_SPACE_MOMENTS) },
+    nationality: { route: 'nations-in-space', title: 'Nations in space', moments: () => import('$lib/data/nations').then((m) => m.NATION_MOMENTS) },
+    age: { route: 'generations-in-space', title: 'Generations in space', moments: () => import('$lib/data/generations').then((m) => m.GENERATION_MOMENTS) },
+  };
+  const story = $derived(TOLD[by]);
+  let told = $state.raw<{ by: string; list: Moment[] }>({ by: '', list: [] });
+  $effect(() => {
+    const id = by;
+    void TOLD[id]?.moments().then((list) => (told = { by: id, list }));
+  });
+  const marks = $derived.by(() => {
+    if (told.by !== by) return [];
+    // Only what the filters keep. The moments for sex are all about women.
+    const flights = new Set(matched.filter((s) => by !== 'sex' || s.person.sex === 'F').map((s) => s.up.id));
+    return told.list.flatMap((moment) => (flights.has(moment.flight) ? [{ t: Date.parse(data.flightById.get(moment.flight)!.launch), moment }] : []));
   });
 
-  // ---- layout: the chart fills the screen on desktop
+  // ---------------------------------------------------------------- over time
+  const m = $derived(metricById(metric));
+  const effectiveRes = $derived<Resolution>(!m.supportsExact && res === 'exact' ? 'month' : res);
+  const agg = $derived(view === 'time' ? aggregate(data, { metric, dimension: lens, resolution: effectiveRes, from: a, to: b, filter: (s) => (suborbital || orbital(s)) && pass(s) }) : null);
+  const period = (i: number) => {
+    const d = new Date(agg!.x[i]);
+    return agg!.resolution === 'year' ? fmtYear(d) : agg!.resolution === 'month' ? fmtMonth(d) : fmtDateTime(d);
+  };
+
+  // ---------------------------------------------------------------- room for the figure
   let innerHeight = $state(900);
   let innerWidth = $state(1440);
-  const chartHeight = $derived(innerWidth > 860 ? Math.max(360, Math.min(480, innerHeight - 330)) : 320);
-  // On phones the controls live in a bottom sheet; each summary chip opens it at its section.
-  type Section = 'metric' | 'by' | 'filter' | 'chart' | 'res' | 'years';
-  let sheet = $state<Section | null>(null);
-  let controlsEl = $state<HTMLElement | null>(null);
-  async function openSheet(section: Section) {
-    sheet = section;
-    await tick();
-    controlsEl?.querySelector<HTMLElement>(`[data-section="${section}"]`)?.scrollIntoView({ block: 'start' });
-  }
+  let head = $state(230);
+  let foot = $state(120);
+  const narrow = $derived(innerWidth < 900);
+  /** What is left between the controls and the dock. Where that is too little, the dock scrolls with the page. */
+  const room = $derived(innerHeight - 78 - head - (view === 'orbit' ? 142 : view === 'people' || view === 'missions' ? 86 : 54) - foot - 40);
+  const stuck = $derived(!narrow && room >= 300);
+  const height = $derived(narrow ? 330 : Math.max(stuck ? 300 : 380, Math.min(620, room)));
 
-  // ---- table + csv
-  let showTable = $state(false);
-  const xLabel = $derived((i: number) => {
-    const t = new Date(agg.x[i]);
-    return agg.resolution === 'year' ? fmtYear(t) : agg.resolution === 'month' ? fmtMonth(t) : fmtDateTime(t);
-  });
+  const TITLES: Record<Exclude<ViewId, 'time'>, string> = {
+    orbit: 'Who is in space',
+    people: 'Everyone who has flown',
+    ages: 'Ages in space',
+    map: 'Where they come from',
+    missions: 'Every crewed mission',
+    compare: 'Side by side',
+  };
+  const title = $derived(view === 'time' ? m.label : TITLES[view]);
+
+  // ---------------------------------------------------------------- taking it away
   function csv() {
-    const head = ['period', ...agg.series.map((s) => s.label), ...(agg.series.length > 1 ? ['total'] : [])];
-    const rows = agg.x.map((_, i) => [xLabel(i), ...agg.series.map((s) => s.values[i].toFixed(3)), ...(agg.series.length > 1 ? [agg.total[i].toFixed(3)] : [])]);
-    const text = [head, ...rows].map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
+    const day = (v: number) => new Date(v).toISOString();
+    const nation = (c: string) => data.nationByCode.get(c)?.name ?? c;
+    const rows: (string | number)[][] =
+      view === 'time' && agg
+        ? [['period', ...agg.series.map((s) => s.label), 'total'], ...agg.x.map((_, i) => [period(i), ...agg!.series.map((s) => s.values[i].toFixed(3)), agg!.total[i].toFixed(3)])]
+        : [
+            ['name', 'sex', 'nationality', 'born', 'age at launch', 'flight up', 'launch', 'flight down', 'landing', 'days', 'destination', 'launched by', 'sector'],
+            ...chosen.map((s) => [
+              s.person.name,
+              s.person.sex,
+              s.person.nationality.map(nation).join('; '),
+              s.person.born ?? '',
+              s.age === null ? '' : s.age.toFixed(1),
+              s.up.name,
+              day(s.start),
+              s.ongoing ? '' : (s.down?.name ?? ''),
+              s.ongoing ? '' : day(s.end),
+              s.days.toFixed(3),
+              data.destById.get(s.up.destination)?.name ?? s.up.destination,
+              nation(s.up.launch_nation),
+              s.up.sector,
+            ]),
+          ];
+    const text = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
     const url = URL.createObjectURL(new Blob([text], { type: 'text/csv' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `population-of-space_${metric}_by-${by}_${effectiveRes}_${from}-${to}.csv`;
-    a.click();
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `population-of-space_${view === 'time' ? `${metric}_by-${by}_${effectiveRes}` : 'stays'}_${from}-${to}.csv`;
+    link.click();
     URL.revokeObjectURL(url);
   }
-  function copyLink() {
-    navigator.clipboard?.writeText(location.href);
+  let copied = $state(false);
+  async function copy() {
+    await navigator.clipboard?.writeText(location.href);
+    copied = true;
+    setTimeout(() => (copied = false), 1800);
   }
-
-  const resOptions = $derived([
-    { id: 'year', label: 'Yearly' },
-    { id: 'month', label: 'Monthly' },
-    { id: 'exact', label: 'Every event', disabled: !m.supportsExact, hint: m.supportsExact ? 'Exact headcount at each launch and landing' : 'Only available for “Population of space”' },
-  ]);
-  const yearPresets = [
-    { label: 'All', from: minYear, to: maxYear },
-    ...ERAS.map((e) => ({ label: e.name, from: e.from, to: e.to ?? maxYear })),
-    { label: '2020s', from: 2020, to: maxYear },
-  ];
-  const modeLabel = $derived({ stacked: 'Stacked', line: 'Lines', share: 'Share', ring: 'Ring' }[mode]);
-
-  // ---- story annotations: with the population broken down by sex (and women not filtered out),
-  // the year labels move to the top and the story's moments hang below their point on the timeline.
-  const womenVisible = $derived(dim.id === 'sex' && !ring && !(filterActive && filterDim.id === 'sex' && !filterVals.includes('F')));
-  const moments = $derived(
-    womenVisible
-      ? WOMEN_IN_SPACE_MOMENTS.flatMap((mo) => {
-          const f = ds.flightById.get(mo.flight);
-          return f ? [{ ...mo, t: Date.parse(f.launch) }] : [];
-        })
-      : [],
-  );
-  let chartLayout = $state({ markerX: [] as number[], axisY: 0 });
-  let chartWidth = $state(0);
-  /** Moments whose launch falls inside the plotted range, with their x position in px from the chart's left edge. */
-  const visibleMoments = $derived(
-    moments
-      .map((mo, i) => ({ ...mo, x: chartLayout.markerX[i] ?? -1 }))
-      .filter((mo) => mo.x >= 48 && mo.x <= chartWidth - 16),
-  );
-  const storyHref = router.href('women-in-space');
+  // The two rows of choices: arrow keys move along them, and on a phone they scroll to the choice.
+  const LENSES = [...DIMENSIONS.slice(1), DIMENSIONS[0]];
+  let tabs: HTMLElement;
+  let lenses: HTMLElement;
+  function centre(row: HTMLElement, smooth: boolean) {
+    const el = row.querySelector<HTMLElement>('.on');
+    if (el) row.scrollTo({ left: el.offsetLeft - row.offsetLeft - (row.clientWidth - el.offsetWidth) / 2, behavior: smooth && !still ? 'smooth' : 'auto' });
+  }
+  let opened = false;
+  $effect(() => {
+    void [view, by];
+    centre(tabs, opened);
+    centre(lenses, opened);
+    opened = true;
+  });
+  function onArrow(e: KeyboardEvent) {
+    const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    if (!d) return;
+    e.preventDefault();
+    const list = [...(e.currentTarget as HTMLElement).querySelectorAll('button')];
+    const next = list[(list.findIndex((b) => b.classList.contains('on')) + d + list.length) % list.length];
+    next.click();
+    next.focus();
+  }
 </script>
 
 <svelte:window bind:innerHeight bind:innerWidth />
 
-<div class="explorer">
-  <div class="photo" aria-hidden="true">
-    <img src={PHOTOS.explorer.image} alt="" />
-    <div class="scrim"></div>
-  </div>
+{#snippet wait()}<div class="wait" style:height="{height}px"></div>{/snippet}
 
-  <div class="container layout">
-    <!-- On small screens each chip opens the bottom sheet at that setting. -->
-    <div class="summary scroll-x" role="toolbar" aria-label="Chart settings">
-      {#snippet caret()}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>{/snippet}
-      <button class="chip" onclick={() => openSheet('metric')}><span class="chip-k">Measure</span>{m.label}{@render caret()}</button>
-      <button class="chip" onclick={() => openSheet('by')}><span class="chip-k">By</span>{dim.label}{@render caret()}</button>
-      <button class="chip" class:active={filterActive} onclick={() => openSheet('filter')}><span class="chip-k">Filter</span>{filterActive ? filterLabel : 'None'}{@render caret()}</button>
-      <button class="chip" onclick={() => openSheet('chart')}><span class="chip-k">Chart</span>{modeLabel}{@render caret()}</button>
-      {#if !ring}<button class="chip" onclick={() => openSheet('res')}><span class="chip-k">Every</span>{resOptions.find((r) => r.id === effectiveRes)?.label}{@render caret()}</button>{/if}
-      <button class="chip" onclick={() => openSheet('years')}><span class="chip-k">Years</span><span class="mono">{from}–{to}</span>{@render caret()}</button>
+<Backdrop photos={PHOTOS} current={view} dim credited={false} />
+
+<div class="explorer container">
+  <h1 class="visually-hidden">Explorer</h1>
+  <div bind:clientHeight={head}>
+    <div class="top">
+      <!-- svelte-ignore a11y_interactive_supports_focus -->
+      <div class="tabs scroll-x" role="tablist" aria-label="View" bind:this={tabs} onkeydown={onArrow} tabindex="-1">
+        {#each VIEWS as v (v.id)}
+          <button
+            role="tab"
+            aria-selected={view === v.id}
+            tabindex={view === v.id ? 0 : -1}
+            class:on={view === v.id}
+            onclick={() => (view = v.id)}
+            onpointerenter={() => v.id !== 'time' && void LOAD[v.id]()}
+          >
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={v.icon} /></svg>{v.label}
+          </button>
+        {/each}
+      </div>
+      <div class="actions">
+        <button class="btn" onclick={csv} title="Download the data on show"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16" /></svg><span>CSV</span></button>
+        <button class="btn" onclick={copy} title="Copy a link to exactly this view" aria-live="polite"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={copied ? 'm5 12.5 5 5L19.5 7' : 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.5 1.5M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.5-1.5'} /></svg><span>{copied ? 'Copied' : 'Link'}</span></button>
+      </div>
     </div>
 
-    {#if sheet}
-      <button class="backdrop" aria-label="Close settings" onclick={() => (sheet = null)}></button>
-    {/if}
+    <div class="heading">
+      <h2>{title}</h2>
+      <dl>
+        <div><dt>{people === 1 ? 'person' : 'people'}</dt><dd>{fmtInt(people)}</dd></div>
+        <div><dt>{chosen.length === 1 ? 'seat' : 'seats'}</dt><dd>{fmtInt(chosen.length)}</dd></div>
+        <div><dt>in space</dt><dd>{days >= 1461 ? fmtYears(days) : fmtDays(days)}</dd></div>
+        {#if kept.length || !suborbital}<div><dt>of all time in space</dt><dd>{days > 0 && days / allDays < 0.005 ? '<1%' : fmtPct(days / Math.max(1e-9, allDays))}</dd></div>{/if}
+      </dl>
+    </div>
 
-    <aside class="card controls" class:open={sheet !== null} bind:this={controlsEl} aria-label="Chart settings">
-      <div class="sheet-head">
-        <span class="label">Settings</span>
-        <button class="btn" onclick={() => (sheet = null)}>Done</button>
+    <div class="bars">
+      <div class="lens scroll-x" role="radiogroup" aria-label="Divide by" bind:this={lenses} onkeydown={onArrow} tabindex="-1">
+        <span aria-hidden="true">Divide by</span>
+        {#each LENSES as d (d.id)}
+          <button role="radio" aria-checked={by === d.id} tabindex={by === d.id ? 0 : -1} class:on={by === d.id} title={d.hint} onclick={() => (by = d.id)}>{d.id === 'none' ? 'Nothing' : d.short}</button>
+        {/each}
       </div>
-      <div data-section="metric"><SelectGroup label="Measure" options={METRICS.map((x) => ({ id: x.id, label: x.label, hint: x.hint }))} value={metric} onchange={(v) => (metric = v as MetricId)} /></div>
-      <div data-section="by"><SelectGroup label="Categorize by" options={DIMENSIONS.map((d) => ({ id: d.id, label: d.label, hint: d.hint }))} value={by} onchange={(v) => (by = v)} /></div>
-      <div data-section="filter" class="filter">
-        <SelectGroup label="Filter by" options={[{ id: 'none', label: 'None' }, ...DIMENSIONS.filter((d) => d.id !== 'none').map((d) => ({ id: d.id, label: d.label }))]} value={filterBy} onchange={setFilterBy} />
-        {#if filterDim.id !== 'none'}
-          <div class="values" role="group" aria-label="Filter values">
-            {#each showAllValues || filterOptions.length <= 12 ? filterOptions : filterOptions.slice(0, 12) as o}
-              <button class:on={filterVals.includes(o.id)} aria-pressed={filterVals.includes(o.id)} onclick={() => toggleValue(o.id)}>{o.label}</button>
+      <div class="tools">
+        {#if story && !kept.length}<a class="told" href={router.href(story.route)}>{story.title} <span aria-hidden="true">→</span></a>{/if}
+        {#if kept.length}
+          <div class="kept" role="group" aria-label="Filters in use">
+            {#each kept as k (k.id + k.key)}
+              <button class="chip" onclick={() => toggle(k.id, k.key)} aria-label="Remove filter: {k.label}">{#if k.id === 'nationality' && k.key.length === 2}<Flag code={k.key} w={18} />{/if}{k.label}<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="m2 2 6 6M8 2 2 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg></button>
             {/each}
-            {#if filterOptions.length > 12}
-              <button class="more" onclick={() => (showAllValues = !showAllValues)}>{showAllValues ? 'Fewer' : `All ${filterOptions.length}…`}</button>
-            {/if}
-          </div>
-          <div class="hint">{filterVals.length ? 'Showing only these.' : filterOptions.length <= 2 ? 'Pick one; nothing selected means no filter.' : 'Pick one or more values; nothing selected means no filter.'}</div>
-        {/if}
-      </div>
-      <div data-section="chart"><ChipGroup label="Chart" segmented options={[{ id: 'stacked', label: 'Stacked' }, { id: 'line', label: 'Lines' }, { id: 'share', label: 'Share' }, { id: 'ring', label: 'Ring' }]} value={mode} onchange={(v) => (mode = v as ChartMode)} />
-        {#if mode === 'line' && m.id === 'population'}
-          <label class="check">
-            <input type="checkbox" bind:checked={bands} />
-            Show min/max bands
-          </label>
-        {/if}
-      </div>
-      {#if !ring}
-        <div data-section="res"><ChipGroup label="Resolution" segmented options={resOptions} value={effectiveRes} onchange={(v) => (res = v as Resolution)} /></div>
-      {/if}
-
-      <fieldset class="range" data-section="years">
-        <legend class="label">Years</legend>
-        <div class="range-row">
-          <input type="number" min={minYear} max={to} bind:value={from} onchange={() => (from = clampYear(Math.min(from, to)))} aria-label="From year" />
-          <span class="faint">to</span>
-          <input type="number" min={from} max={maxYear} bind:value={to} onchange={() => (to = clampYear(Math.max(from, to)))} aria-label="To year" />
-        </div>
-        <div class="sliders">
-          <input type="range" min={minYear} max={maxYear} bind:value={from} oninput={() => (to = Math.max(to, from))} aria-label="From year slider" />
-          <input type="range" min={minYear} max={maxYear} bind:value={to} oninput={() => (from = Math.min(from, to))} aria-label="To year slider" />
-        </div>
-        <div class="presets">
-          {#each yearPresets as p}
-            <button class:on={from === p.from && to === p.to} onclick={() => ((from = p.from), (to = p.to))}>{p.label}</button>
-          {/each}
-        </div>
-      </fieldset>
-
-      <label class="check">
-        <input type="checkbox" bind:checked={suborbital} />
-        Include suborbital flights
-      </label>
-    </aside>
-
-    <section class="card panel">
-      <header class="panel-head">
-        <div>
-          <h2>{title}</h2>
-          <p class="muted">{subtitle}</p>
-        </div>
-        <div class="actions">
-          <button class="btn" onclick={() => (showTable = !showTable)}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 10h18M9 10v9" /></svg>
-            {showTable ? 'Chart' : 'Table'}
-          </button>
-          <button class="btn" onclick={csv}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 19h16" /></svg>
-            CSV
-          </button>
-          <button class="btn" onclick={copyLink} title="Copy a link to this exact view">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.5 1.5" /><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.5-1.5" /></svg>
-            Share
-          </button>
-        </div>
-      </header>
-
-      <div class="body">
-        {#if showTable}
-          <div class="table-wrap" style:max-height="{chartHeight + 60}px">
-            <table>
-              <thead>
-                <tr>
-                  <th>Period</th>
-                  {#each agg.series as s}<th class="num">{s.label}</th>{/each}
-                  {#if agg.series.length > 1}<th class="num">Total</th>{/if}
-                </tr>
-              </thead>
-              <tbody>
-                {#each agg.x as _, i}
-                  <tr>
-                    <td>{xLabel(i)}</td>
-                    {#each agg.series as s}<td class="num">{fmtValue(s.values[i])}</td>{/each}
-                    {#if agg.series.length > 1}<td class="num"><b>{fmtValue(agg.total[i])}</b></td>{/if}
-                  </tr>
-                {/each}
-              </tbody>
-            </table>
-          </div>
-        {:else if ring}
-          <RingChart totals={ringData.totals} unit={ringData.unit} height={chartHeight} />
-        {:else}
-          <div class="chart-wrap" bind:clientWidth={chartWidth}>
-            <TimeChart
-              {agg}
-              {mode}
-              {bands}
-              unit={m.unit}
-              height={chartHeight}
-              yearBounds={[minYear, maxYear]}
-              xAxis={womenVisible ? 'top' : 'bottom'}
-              markers={moments.map((mo) => mo.t)}
-              bind:layout={chartLayout}
-              onrange={(f, t) => {
-                from = clampYear(f);
-                to = clampYear(t);
-              }}
-            />
-            {#if visibleMoments.length}
-              <Moments width={chartWidth} portraits={false} moments={visibleMoments.map((mo) => ({ key: mo.flight, x: mo.x, title: mo.title }))} />
-            {/if}
           </div>
         {/if}
+        <button class="btn filter" onclick={() => filters.open()}><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M2 4h12M4.5 8h7M6.7 12h2.6" /></svg><span>Filter</span></button>
       </div>
-      <p class="footnote faint small">
-        {#if ring}The ring shows totals over the selected years{m.id === 'population' ? ', with headcount integrated into person-days' : ''}.{/if}
-        {m.hint}
-        {#if dim.id !== 'none'}{dim.hint}{/if}
-        Data complete through {fmtDate(new Date(ds.dataEnd))}.
-        {#if womenVisible}<a class="story-link" href={storyHref}>Read more about women in space →</a>{/if}
-      </p>
-    </section>
+      <div class="legend"><Key {lens} {counts} picked={filter[by] ?? []} bind:highlight={lit} onpick={(k) => toggle(by, k)} label="Categories. Select one to keep only that, more to add them." /></div>
+    </div>
   </div>
-  <div class="container credit-row"><span class="credit">{PHOTOS.explorer.credit}</span></div>
+
+  <section class="stage" aria-label={title}>
+    {#if view === 'time' && agg}
+      <div class="controls">
+        <div class="seg scroll-x" role="group" aria-label="Measure">
+          {#each METRICS as x (x.id)}<button class:on={metric === x.id} aria-pressed={metric === x.id} title={x.hint} onclick={() => (metric = x.id)}>{x.short}</button>{/each}
+        </div>
+        <div class="pair scroll-x">
+          <div class="seg" role="group" aria-label="Chart">
+            {#each [['stacked', 'Stacked'], ['line', 'Lines'], ['share', 'Share']] as const as [id, label] (id)}<button class:on={!table && chart === id} aria-pressed={!table && chart === id} onclick={() => ((chart = id), (table = false))}>{label}</button>{/each}
+            <button class:on={table} aria-pressed={table} onclick={() => (table = !table)}>Table</button>
+          </div>
+          <div class="seg" role="group" aria-label="Every">
+            {#each [['year', 'Year'], ['month', 'Month'], ['exact', 'Event']] as const as [id, label] (id)}
+              {#if id !== 'exact' || m.supportsExact}<button class:on={effectiveRes === id} aria-pressed={effectiveRes === id} onclick={() => (res = id)}>{label}</button>{/if}
+            {/each}
+          </div>
+          {#if chart === 'line' && !table && m.id === 'population' && effectiveRes !== 'exact'}<label class="check"><input type="checkbox" bind:checked={bands} /> Lowest to highest</label>{/if}
+        </div>
+      </div>
+      {#if table}
+        <div class="table" style:height="{height}px">
+          <table>
+            <thead><tr><th>Period</th>{#each agg.series as s (s.key)}<th class="num">{s.label}</th>{/each}{#if agg.series.length > 1}<th class="num">Total</th>{/if}</tr></thead>
+            <tbody>
+              {#each agg.x as x, i (x)}
+                <tr><td>{period(i)}</td>{#each agg.series as s (s.key)}<td class="num">{fmtValue(s.values[i])}</td>{/each}{#if agg.series.length > 1}<td class="num"><b>{fmtValue(agg.total[i])}</b></td>{/if}</tr>
+              {/each}
+            </tbody>
+          </table>
+        </div>
+      {:else}
+        <TimeChart
+          {agg}
+          mode={chart}
+          {bands}
+          {marks}
+          {height}
+          unit={m.unit}
+          highlight={lit}
+          min={narrow ? Math.min(940, (to - from + 1) * 14) : 0}
+          yearBounds={[MIN, MAX]}
+          onrange={narrow ? undefined : (f, u) => ([from, to] = [f, u])}
+        />
+      {/if}
+    {:else if view === 'orbit'}
+      {#await LOAD.orbit()}{@render wait()}{:then { default: Orbit }}<Orbit {ds} stays={matched} {lens} bind:t from={a} to={b} marks={marks.map((x) => x.t)} highlight={lit} height={narrow ? undefined : height} />{/await}
+    {:else if view === 'people'}
+      {#await LOAD.people()}{@render wait()}{:then { default: People }}<People {ds} stays={chosen} {lens} groupBy={by === 'none' ? lensFor(ds, 'nationality') : lens} bind:mode={arrangement} bind:table highlight={lit} from={a} to={b} height={narrow ? undefined : height} />{/await}
+    {:else if view === 'ages'}
+      <div class="controls"><label class="check"><input type="checkbox" bind:checked={mean} /> Average age in orbit</label></div>
+      {#await LOAD.ages()}{@render wait()}{:then { default: Lexis }}<Lexis {ds} stays={matched} {lens} from={a} to={b} highlight={lit} {mean} height={height + (narrow ? 60 : 10)} />{/await}
+    {:else if view === 'map'}
+      {#await LOAD.map()}{@render wait()}{:then { default: WorldMap }}<WorldMap {ds} stays={chosen} {lens} highlight={lit} to={b} height={narrow ? undefined : height + 50} onpick={(c) => toggle('nationality', c)} />{/await}
+    {:else if view === 'missions'}
+      {#await LOAD.missions()}{@render wait()}{:then { default: Missions }}<Missions {ds} stays={chosen} {lens} highlight={lit} from={a} to={b} bind:mode={missions} bind:table height={narrow ? undefined : height} />{/await}
+    {:else if view === 'compare'}
+      {#await LOAD.compare()}{@render wait()}{:then { default: Compare }}<Compare {ds} stays={chosen} {lens} splits={DIMENSIONS.map((d) => d.id).filter((id) => id !== 'none' && id !== by)} bind:split highlight={lit} from={a} to={b} limit={20} onpick={(k) => toggle(by, k)} />{/await}
+    {/if}
+  </section>
+
+  <div class="dock" class:stuck class:flush={stuck && (view === 'compare' || (table && view !== 'time'))} bind:clientHeight={foot}>
+    <Brush strip={view !== 'orbit'} {lens} stays={matched} {from} {to} min={MIN} max={MAX} highlight={lit} presets={ERAS.map((e) => ({ name: e.name, from: e.from, to: e.to ?? MAX }))} onchange={(f, u) => ([from, to] = [f, u])}>
+      <label class="check"><input type="checkbox" bind:checked={suborbital} /> Suborbital flights</label>
+    </Brush>
+  </div>
+
+  <p class="foot">
+    {#if story}<a href={router.href(story.route)}>{story.title}</a> tells the story behind this breakdown.{/if}
+    {view === 'time' ? m.hint : 'Years are launch years.'}
+    {lens.hint}
+    Data through {fmtDate(new Date(ds.dataEnd))}. Photograph: {PHOTOS.find((p) => p.id === view)?.credit}.
+  </p>
 </div>
+
+<Filters bind:this={filters} {ds} {filter} {people} onpick={toggle} onclear={() => (filter = {})} />
 
 <style>
   .explorer {
     position: relative;
-    min-height: 100vh;
+    z-index: 1;
+    padding-top: 78px;
+    padding-bottom: 8px;
+  }
+  .top,
+  .heading,
+  .bars {
     display: flex;
-    flex-direction: column;
-    padding-top: 88px;
-  }
-  .explorer .photo img {
-    object-position: center 60%;
-    filter: saturate(0.85);
-  }
-  .explorer .scrim {
-    background: linear-gradient(180deg, rgba(6, 8, 15, 0.7) 0%, rgba(6, 8, 15, 0.82) 40%, rgba(6, 8, 15, 0.94) 100%);
-  }
-  .layout {
-    position: relative;
-    display: grid;
-    grid-template-columns: 300px minmax(0, 1fr);
-    gap: 24px;
-    align-items: start;
-    flex: 1;
-  }
-  .summary {
-    display: none;
-  }
-  .controls {
-    padding: 22px 20px 18px;
-    display: flex;
-    flex-direction: column;
-  }
-  /* One consistent gap between sections, owned by the section wrapper rather than by
-     whatever control happens to sit last inside it. */
-  .controls > [data-section] {
-    margin-bottom: 22px;
-  }
-  .controls > [data-section] :global(fieldset) {
-    margin-bottom: 0;
-  }
-  .panel {
-    padding: 24px 28px 18px;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    position: sticky;
-    top: 16px;
-  }
-  .panel-head {
-    display: flex;
+    align-items: center;
     justify-content: space-between;
-    gap: 16px;
-    align-items: flex-start;
-    margin-bottom: 10px;
+    gap: 10px 24px;
   }
-  .panel-head h2 {
-    margin-bottom: 4px;
-  }
-  .panel-head p {
-    margin: 0;
-    font-size: 0.92rem;
-  }
-  .actions {
+  .tabs {
     display: flex;
-    gap: 6px;
-    flex-shrink: 0;
+    gap: 2px;
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    background: rgba(8, 11, 22, 0.78);
   }
-  .body {
-    flex: 1;
-  }
-  .chart-wrap {
-    position: relative;
-  }
-  .chart-wrap {
-    --moments-bg: var(--bg-elev);
-  }
-  .footnote {
-    margin: 12px 0 0;
-    line-height: 1.45;
-  }
-  .story-link {
-    display: block;
-    margin-top: 6px;
-    color: var(--accent-ink);
-    font-size: 0.9rem;
-  }
-  .credit-row {
-    position: relative;
-    display: flex;
-    justify-content: flex-end;
-    padding-top: 14px;
-    padding-bottom: 14px;
-  }
-  fieldset.range {
+  .tabs button {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 38px;
+    padding: 0 15px 0 12px;
     border: 0;
-    padding: 0;
-    margin: 0;
+    border-radius: 9px;
+    background: none;
+    color: var(--ink-2);
+    font-size: 0.92rem;
+    font-weight: 500;
   }
-  legend {
-    padding: 0;
-    margin-bottom: 8px;
+  .tabs button:hover {
+    color: var(--ink);
+    background: var(--bg-muted);
   }
-  .range-row {
+  .tabs button.on {
+    color: #0a0d18;
+    background: var(--ink);
+  }
+  .actions,
+  .kept {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
   }
-  .range-row input {
-    width: 76px;
-    height: 34px;
-    padding: 0 10px;
-    font-family: var(--font-mono);
-    font-size: 0.88rem;
-    font-variant-numeric: tabular-nums;
+  .actions {
+    flex: none;
   }
-  .sliders {
-    display: grid;
-    gap: 2px;
-    margin: 10px 2px 8px;
+  .kept {
+    justify-content: flex-end;
   }
-  .sliders input {
-    width: 100%;
-    accent-color: var(--accent);
-    margin: 0;
-    background: none;
-    border: 0;
-  }
-  .presets {
-    display: flex;
+  .bars {
     flex-wrap: wrap;
-    gap: 6px;
+    gap: 6px 18px;
   }
-  .values {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-top: 8px;
-  }
-  .filter .hint {
-    margin: 8px 0 0;
-  }
-  .values button,
-  .presets button {
-    height: 30px;
-    border: 1px solid var(--line-strong);
-    background: transparent;
-    color: var(--ink-2);
-    border-radius: 999px;
-    font-size: 0.8rem;
-    padding: 0 11px;
-  }
-  .values button:hover,
-  .presets button:hover {
-    color: var(--ink);
-    border-color: var(--accent);
-  }
-  .values button.more {
-    color: var(--accent-ink);
-    border-style: dashed;
-  }
-  .values button.on,
-  .presets button.on {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: #fff;
-  }
-  .check {
+  .tools {
     display: flex;
     align-items: center;
-    gap: 10px;
-    font-size: 0.9rem;
-    color: var(--ink-2);
+    gap: 8px;
+    margin-left: auto;
   }
-  [data-section='chart'] .check {
-    margin: 8px 0 0 12px;
-    font-size: 0.78rem;
-    color: var(--ink-3);
-  }
-  [data-section='chart'] .check input {
-    width: 15px;
-    height: 15px;
-  }
-  .check input {
-    accent-color: var(--accent);
-    width: 18px;
-    height: 18px;
-    margin: 0;
-  }
-  .table-wrap {
-    overflow: auto;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-  }
-  th,
-  td {
-    padding: 5px 10px;
-    border-bottom: 1px solid var(--line);
-    font-size: 0.85rem;
+  .told {
+    margin-right: 10px;
+    font-size: 0.88rem;
     white-space: nowrap;
   }
-  th {
-    position: sticky;
-    top: 0;
-    background: var(--bg-elev);
-    text-align: left;
-    font-weight: 600;
+  .heading {
+    align-items: baseline;
+    flex-wrap: wrap;
+    margin: 18px 0 10px;
   }
-  .num {
-    text-align: right;
+  .heading h2 {
+    margin: 0;
+    font-size: clamp(2rem, 3.4vw, 2.9rem);
+  }
+  dl {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 26px;
+    margin: 0;
+  }
+  dl div {
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: baseline;
+    gap: 7px;
+  }
+  dt {
+    color: var(--ink-2);
+    font-size: 0.86rem;
+  }
+  dd {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.7rem;
+    line-height: 1;
     font-variant-numeric: tabular-nums;
+  }
+  .lens {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .lens span {
+    flex: none;
+    margin-right: 8px;
+    font-size: 0.86rem;
+    color: var(--ink-2);
+  }
+  .lens button {
+    flex: none;
+    height: 34px;
+    padding: 0 12px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: none;
+    color: var(--ink-2);
+    font-size: 0.92rem;
+    font-weight: 500;
+  }
+  .lens button:hover {
+    color: var(--ink);
+  }
+  .lens button.on {
+    color: var(--ink);
+    border-color: var(--gold);
   }
   .chip {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    height: 38px;
-    padding: 0 14px;
-    border-radius: 999px;
+    height: 32px;
+    padding: 0 11px 0 12px;
+    border: 0;
+    border-radius: 16px;
+    background: var(--ink);
+    color: #0a0d18;
+    font-size: 0.86rem;
+    font-weight: 500;
+  }
+  .chip:hover {
+    background: #fff;
+  }
+  .legend {
+    flex: 1 0 100%;
+    min-height: 32px;
+    margin-bottom: 12px;
+  }
+  .pair {
+    display: contents;
+  }
+  .stage {
+    min-height: 400px;
+    margin-bottom: 26px;
+  }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+    margin-bottom: 14px;
+  }
+  .dock.stuck {
+    position: sticky;
+    bottom: 14px;
+  }
+  .dock {
+    z-index: 4;
+    padding: 10px 18px;
     border: 1px solid var(--line-strong);
-    background: transparent;
+    border-radius: var(--radius);
+    background: #080b16;
+    box-shadow: 0 -12px 40px rgba(4, 6, 13, 0.5);
+  }
+  /* Over a list that scrolls beneath it, there is no gap for rows to show through. */
+  .dock.flush {
+    bottom: 0;
+    border-bottom: 0;
+    border-radius: var(--radius) var(--radius) 0 0;
+  }
+  .foot {
+    max-width: 110ch;
+    margin: 26px 0 0;
+    font-size: 0.8rem;
     color: var(--ink-2);
-    font-size: 0.88rem;
-    white-space: nowrap;
   }
-  .chip.active {
-    border-color: var(--accent);
-    color: #fff;
+  button:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 1px;
   }
-  .hint {
-    font-size: 0.78rem;
-    color: var(--ink-3);
-    line-height: 1.4;
-    margin-bottom: 20px;
-  }
-  .chip-k {
-    font-size: 0.68rem;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--ink-3);
-  }
-  .chip :global(svg) {
-    color: var(--ink-3);
-    margin-left: -2px;
-  }
-  .sheet-head,
-  .backdrop {
-    display: none;
-  }
-  @media (max-width: 860px) {
+  @media (max-width: 899px) {
     .explorer {
-      min-height: 0;
-      padding-top: 76px;
+      padding-top: 66px;
     }
-    .explorer .photo {
-      height: 560px;
-    }
-    .explorer .scrim {
-      background: linear-gradient(180deg, rgba(6, 8, 15, 0.7) 0%, rgba(6, 8, 15, 0.85) 55%, var(--bg) 100%);
-    }
-    .layout {
-      grid-template-columns: 1fr;
-      gap: 14px;
-    }
-    .summary {
-      display: flex;
+    .top {
       gap: 8px;
-      overflow-x: auto;
-      margin: 0 calc(-1 * var(--gutter));
-      padding: 0 var(--gutter) 4px;
     }
-    .panel {
-      position: static;
+    .tabs {
+      margin: 0 0 0 calc(-1 * var(--gutter));
+      padding-left: var(--gutter);
+      border-left: 0;
+      border-radius: 0 13px 13px 0;
+      min-width: 0;
     }
-    .backdrop {
-      display: block;
-      position: fixed;
-      inset: 0;
-      z-index: 20;
-      border: 0;
+    .actions .btn,
+    .filter {
+      width: 40px;
+      height: 40px;
       padding: 0;
-      background: rgba(6, 8, 15, 0.45);
+      justify-content: center;
+      gap: 0;
     }
-    .controls {
-      display: none;
-      position: fixed;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      z-index: 21;
-      max-height: 62vh;
-      overflow-y: auto;
-      border-radius: 18px 18px 0 0;
-      border-bottom: 0;
-      background: rgba(10, 14, 26, 0.92);
-      padding: 0 20px calc(20px + env(safe-area-inset-bottom));
-      box-shadow: 0 -20px 60px rgba(0, 0, 0, 0.5);
-    }
-    .controls.open {
-      display: flex;
-      animation: rise 0.22s ease-out;
-    }
-    @keyframes rise {
-      from {
-        transform: translateY(24px);
-        opacity: 0;
-      }
-    }
-    .sheet-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      position: sticky;
-      top: 0;
-      z-index: 1;
-      margin: 0 -20px 14px;
-      padding: 12px 20px 10px;
-      background: rgba(10, 14, 26, 0.96);
-      border-bottom: 1px solid var(--line);
-    }
-    .controls [data-section] {
-      scroll-margin-top: 64px;
-    }
-    .panel {
-      padding: 16px 12px 12px;
-      order: 2;
-    }
-    .panel-head {
-      flex-direction: column;
+    .actions span,
+    .filter span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
     }
     .actions {
-      width: 100%;
+      flex-wrap: nowrap;
     }
-    .actions .btn {
+    .heading {
+      margin: 14px 0 6px;
+    }
+    dl {
+      gap: 2px 16px;
+    }
+    dd {
+      font-size: 1.4rem;
+    }
+    /* The filter button heads the row of categories, which are filters themselves. */
+    .bars {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 8px 10px;
+      margin-bottom: 14px;
+    }
+    .tools {
+      display: contents;
+    }
+    .told {
+      display: none;
+    }
+    .lens {
+      grid-column: 1 / -1;
+      margin: 0 calc(-1 * var(--gutter));
+      padding: 0 var(--gutter);
+    }
+    .lens button {
+      height: 40px;
+    }
+    .filter {
+      grid-area: 2 / 1;
+    }
+    .legend {
+      grid-area: 2 / 2;
+      display: flex;
+      align-items: center;
+      margin: 0;
+    }
+    .legend :global(.key) {
       flex: 1;
-      justify-content: center;
-      height: 44px;
+      min-width: 0;
+      margin-left: 0;
+      padding-left: 0;
+    }
+    .kept {
+      grid-column: 1 / -1;
+      justify-content: flex-start;
+    }
+    .controls {
+      gap: 8px;
+    }
+    .controls > .seg,
+    .pair {
+      margin: 0 calc(-1 * var(--gutter));
+      max-width: calc(100% + 2 * var(--gutter));
+    }
+    .controls > .seg {
+      flex-wrap: nowrap;
+      width: auto;
+      border-width: 0;
+      border-radius: 0;
+      padding: 3px var(--gutter);
+      background: none;
+    }
+    .controls .seg button {
+      height: 36px;
+      padding: 0 12px;
+    }
+    .pair {
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      gap: 8px;
+      padding: 0 var(--gutter);
+    }
+    .pair > :global(*) {
+      flex: none;
+    }
+    .pair .seg {
+      flex-wrap: nowrap;
+    }
+    .dock {
+      margin: 0 calc(-0.5 * var(--gutter));
+      padding: 10px 12px;
     }
   }
 </style>

@@ -1,35 +1,46 @@
 // Tiny history-based router. The app is a handful of views; state that
 // should be shareable (explorer settings) lives in the query string.
 
-export type Route = 'home' | 'explore' | 'missions' | 'people' | 'about' | 'women-in-space';
+export type Route = 'home' | 'explore' | 'about' | 'women-in-space' | 'nations-in-space' | 'generations-in-space';
 
 const PATHS: Record<Route, string> = {
   home: '/',
   explore: '/explore',
-  missions: '/missions',
-  people: '/people',
   about: '/about',
   // Story pages live at a plain slug each.
   'women-in-space': '/women-in-space',
+  'nations-in-space': '/nations-in-space',
+  'generations-in-space': '/generations-in-space',
 };
+/** Pages that became views of the explorer. Their old addresses still work. */
+const MOVED: Record<string, Record<string, string>> = { '/missions': { view: 'missions' }, '/people': { view: 'people' } };
 
 // Vite's base URL ('/' locally, '/population-of-space/' on GitHub Pages), without the trailing slash.
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
 
-function parse(pathname: string): Route {
-  const p = (pathname.startsWith(BASE) ? pathname.slice(BASE.length) : pathname).replace(/\/+$/, '') || '/';
+const pathOf = (pathname: string) => (pathname.startsWith(BASE) ? pathname.slice(BASE.length) : pathname).replace(/\/+$/, '') || '/';
+function parse(): Route {
+  const p = pathOf(location.pathname);
+  if (MOVED[p]) {
+    const params = new URLSearchParams({ ...MOVED[p], ...Object.fromEntries(new URLSearchParams(location.search)) });
+    history.replaceState(null, '', `${BASE}${PATHS.explore}?${params}`);
+    return 'explore';
+  }
   return (Object.keys(PATHS) as Route[]).find((r) => PATHS[r] === p) ?? 'home';
 }
 
 class Router {
-  route = $state<Route>(parse(location.pathname));
+  route = $state<Route>(parse());
   query = $state<URLSearchParams>(new URLSearchParams(location.search));
+  /** Counts navigations, so that a view starts afresh when another address of its own is opened. */
+  visit = $state(0);
 
   constructor() {
     window.addEventListener('popstate', () => this.sync());
   }
   private sync() {
-    this.route = parse(location.pathname);
+    this.visit++;
+    this.route = parse();
     this.query = new URLSearchParams(location.search);
   }
   href(route: Route, params?: Record<string, string>) {

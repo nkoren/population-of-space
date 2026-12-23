@@ -2,8 +2,9 @@
   import { router, type Route } from '$lib/router.svelte';
   const links: { route: Route; label: string }[] = [
     { route: 'explore', label: 'Explorer' },
-    { route: 'missions', label: 'Missions' },
-    { route: 'people', label: 'People' },
+    { route: 'women-in-space', label: 'Women' },
+    { route: 'nations-in-space', label: 'Nations' },
+    { route: 'generations-in-space', label: 'Generations' },
     { route: 'about', label: 'About' },
   ];
 </script>
@@ -16,10 +17,11 @@
         <ellipse cx="50" cy="50" rx="46" ry="12" fill="none" stroke="#f0c674" stroke-width="5" transform="rotate(-20 50 50)" />
       </svg>
       <span class="name">The Population <em>of</em> Space</span>
+      <span class="visually-hidden">Home</span>
     </a>
-    <nav>
-      {#each links as l}
-        <a href={router.href(l.route)} class:active={router.route === l.route}>{l.label}</a>
+    <nav aria-label="Pages">
+      {#each links as l (l.route)}
+        <a href={router.href(l.route)} class:active={router.route === l.route} aria-current={router.route === l.route ? 'page' : undefined}>{l.label}</a>
       {/each}
     </nav>
   </div>
@@ -74,31 +76,42 @@
     color: #fff;
     background: rgba(255, 255, 255, 0.12);
   }
-  @media (max-width: 600px) {
+  @media (max-width: 700px) {
     .bar {
       height: 60px;
+      gap: 6px;
     }
     .name {
       display: none;
     }
-    nav a {
-      padding: 0 9px;
-      font-size: 0.85rem;
-    }
-  }
-  @media (max-width: 380px) {
-    .bar {
-      gap: 6px;
-    }
     nav {
       gap: 0;
-      flex-wrap: wrap;
-      justify-content: flex-end;
+      min-width: 0;
+      overflow-x: auto;
+      scrollbar-width: none;
     }
+    nav a {
+      flex: none;
+      padding: 0 9px;
+      font-size: 0.86rem;
+    }
+  }
+  @media (max-width: 400px) {
     nav a {
       padding: 0 7px;
       font-size: 0.8rem;
-      height: 30px;
+    }
+  }
+  @media (max-width: 389px) {
+    nav a {
+      padding: 0 5px;
+      font-size: 0.74rem;
+    }
+  }
+  @media (max-width: 359px) {
+    nav a {
+      padding: 0 3px;
+      font-size: 0.7rem;
     }
   }
 </style>

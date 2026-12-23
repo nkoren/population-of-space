@@ -6,6 +6,8 @@ import type { Dataset, Stay } from './types';
 export interface Dimension {
   id: string;
   label: string;
+  /** one-word name for the row of lenses */
+  short: string;
   /** short description shown under the control */
   hint: string;
   key: (s: Stay) => string;
@@ -15,56 +17,51 @@ export interface Dimension {
    * dataset for orders that are derived from the data (e.g. first-flight date).
    */
   order?: string[] | ((ds: Dataset) => string[]);
-  /** if set, only the top-N keys (by value) are shown individually; the rest become "other" */
-  topN?: number;
   color?: (key: string) => string | undefined;
 }
 
 export const OTHER = 'other';
 export const UNKNOWN = 'unknown';
 
-// Categorical palette. Muted-but-distinct, readable on both light and dark grounds.
-export const PALETTE = [
-  '#4c8dff', // blue
-  '#ff7b54', // coral
-  '#3ec9a7', // teal
-  '#f5c451', // gold
-  '#b07cff', // violet
-  '#ff5da2', // pink
-  '#7ed957', // green
-  '#5ad1e6', // cyan
-  '#ff9f43', // orange
-  '#a3a9b8', // grey
-  '#e06666', // red
-  '#8fd3ff', // pale blue
-  '#c9a37e', // tan
-  '#6ee7b7', // mint
-];
+// Fallback hues for keys without a colour of their own.
+export const PALETTE = ['#4880fe', '#d9692f', '#12b890', '#c2981e', '#7d46b7', '#f85ba9', '#288951', '#0e92b4'];
+
+/**
+ * The nine nations with the most time in space, in order of first flight, each with a colour of its
+ * own. Every view draws the rest as "Other nations", so a colour always means the same country.
+ * The set is checked for colour-blind separation in this order: recheck it before changing a hue.
+ */
+export const NATION_COLORS: Record<string, string> = {
+  RU: '#f2435b',
+  US: '#4880fe',
+  UA: '#12b890',
+  DE: '#7d46b7',
+  FR: '#0e92b4',
+  CA: '#c46008',
+  JP: '#dc5abd',
+  IT: '#288951',
+  CN: '#c2981e',
+};
+/** Lighter tints for nations outside the nine, used only while a filter singles them out. */
+export const PICKED_COLORS = ['#ffd27a', '#8fd3ff', '#ffb3c7', '#a7e8c9', '#d9c2ff'];
 
 const FIXED: Record<string, string> = {
+  ...NATION_COLORS,
   M: '#4c8dff',
-  F: '#ff5da2',
-  RU: '#e06666',
-  US: '#4c8dff',
-  CN: '#f5c451',
-  JP: '#ff9f43',
-  DE: '#a3a9b8',
-  FR: '#5ad1e6',
-  IT: '#7ed957',
-  CA: '#ff7b54',
-  GB: '#b07cff',
-  UA: '#3ec9a7',
-  iss: '#4c8dff',
-  'salyut-mir': '#e06666',
-  tiangong: '#f5c451',
-  moon: '#c9a37e',
-  skylab: '#ff9f43',
-  'free-flying': '#3ec9a7',
-  suborbital: '#b07cff',
-  government: '#4c8dff',
-  commercial: '#ff7b54',
+  F: '#f85ba9',
+  iss: '#4880fe',
+  'salyut-mir': '#f2435b',
+  tiangong: '#c2981e',
+  skylab: '#dc5abd',
+  moon: '#b0732c',
+  'free-flying': '#12b890',
+  suborbital: '#8052cc',
+  government: '#4880fe',
+  commercial: '#d9692f',
+  rookie: '#12b890',
+  veteran: '#4880fe',
   [OTHER]: '#8b93a7',
-  [UNKNOWN]: '#8b93a7',
+  [UNKNOWN]: '#6b7284',
   all: '#4c8dff',
 };
 
@@ -81,13 +78,16 @@ const AGE_LABELS: Record<string, string> = {
   '60-plus': '60 and over',
   [UNKNOWN]: 'Unknown age',
 };
+// One hue from dark (youngest) to light (oldest): the order reads without the key.
 const AGE_COLORS: Record<string, string> = {
-  'under-30': '#6ee7b7',
-  '30s': '#3ec9a7',
-  '40s': '#4c8dff',
-  '50s': '#b07cff',
-  '60-plus': '#ff5da2',
+  'under-30': '#9e4502',
+  '30s': '#d05f00',
+  '40s': '#f18d2a',
+  '50s': '#fcc369',
+  '60-plus': '#fff3da',
 };
+const DECADES = ['1920s', '1930s', '1940s', '1950s', '1960s', '1970s', '1980s', '1990s', '2000s'];
+const DECADE_COLORS = ['#225c62', '#217176', '#1e888a', '#279e9c', '#31b5ad', '#50cabd', '#77decc', '#a7eedc', '#d5fef0'];
 
 export function ageCohort(age: number | null): string {
   if (age === null) return UNKNOWN;
@@ -124,6 +124,7 @@ export const DIMENSIONS: Dimension[] = [
   {
     id: 'none',
     label: 'Total',
+    short: 'Total',
     hint: 'Everyone in space, undivided.',
     key: () => 'all',
     labelOf: () => 'Population of space',
@@ -131,6 +132,7 @@ export const DIMENSIONS: Dimension[] = [
   {
     id: 'sex',
     label: 'Sex',
+    short: 'Sex',
     hint: 'As recorded in the dataset.',
     key: (s) => s.person.sex,
     labelOf: (k) => (k === 'M' ? 'Men' : k === 'F' ? 'Women' : k),
@@ -139,16 +141,17 @@ export const DIMENSIONS: Dimension[] = [
   {
     id: 'nationality',
     label: 'Nationality',
+    short: 'Nationality',
     hint: 'Primary citizenship of each person. Soviet-era flyers are attributed to the successor state.',
     key: (s) => s.person.nationality[0],
     labelOf: (k, ds) => ds.nationByCode.get(k)?.name ?? k,
-    topN: 9,
     // Fixed order so categories don't swap places as the date range changes.
     order: nationsByFirstFlight,
   },
   {
     id: 'age',
-    label: 'Age cohort',
+    label: 'Age at launch',
+    short: 'Age',
     hint: 'Age at the start of each stay in space.',
     key: (s) => ageCohort(s.age),
     labelOf: (k) => AGE_LABELS[k] ?? k,
@@ -158,6 +161,7 @@ export const DIMENSIONS: Dimension[] = [
   {
     id: 'destination',
     label: 'Location',
+    short: 'Location',
     hint: 'Where the flight that carried them up was headed.',
     key: (s) => s.up.destination,
     labelOf: (k, ds) => ds.destById.get(k)?.name ?? k,
@@ -166,6 +170,7 @@ export const DIMENSIONS: Dimension[] = [
   {
     id: 'launchNation',
     label: 'Launch nation',
+    short: 'Rocket',
     hint: 'The country whose rocket carried them to space.',
     key: (s) => s.up.launch_nation,
     labelOf: (k, ds) => ds.nationByCode.get(k)?.name ?? k,
@@ -173,7 +178,8 @@ export const DIMENSIONS: Dimension[] = [
   },
   {
     id: 'sector',
-    label: 'Government / commercial',
+    label: 'Government or commercial',
+    short: 'Sector',
     hint: 'Whether the flight was a government mission or a commercial one.',
     key: (s) => s.up.sector,
     labelOf: (k) => (k === 'government' ? 'Government' : 'Commercial'),
@@ -181,20 +187,22 @@ export const DIMENSIONS: Dimension[] = [
   },
   {
     id: 'experience',
-    label: 'Rookies vs veterans',
+    label: 'Experience',
+    short: 'Experience',
     hint: 'Whether this is the person’s first trip to space.',
     key: (s) => (s.nth === 1 ? 'rookie' : 'veteran'),
     labelOf: (k) => (k === 'rookie' ? 'First flight' : 'Repeat flyer'),
     order: ['rookie', 'veteran'],
-    color: (k) => (k === 'rookie' ? '#6ee7b7' : '#4c8dff'),
   },
   {
     id: 'birthDecade',
     label: 'Birth decade',
+    short: 'Born',
     hint: 'Generational turnover of the people in space.',
     key: (s) => birthDecade(s.person.born),
     labelOf: (k) => (k === UNKNOWN ? 'Unknown' : `Born ${k}`),
-    order: ['1910s', '1920s', '1930s', '1940s', '1950s', '1960s', '1970s', '1980s', '1990s', '2000s', UNKNOWN],
+    order: [...DECADES, UNKNOWN],
+    color: (k) => DECADE_COLORS[DECADES.indexOf(k)],
   },
 ];
 
