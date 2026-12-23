@@ -14,11 +14,12 @@
   launch: '1979-04-10T17:34:34Z'
   landing: '1979-04-12T16:35:40Z'
   launch_nation: RU
-  destination: salyut-mir
+  destination: free-flying
   sector: government
   crew_up: [nikolai-rukavishnikov, georgi-ivanov]
   crew_down: [nikolai-rukavishnikov, georgi-ivanov]
   wiki: https://en.wikipedia.org/wiki/Soyuz_33
+  note: Failed to dock with Salyut 6.
 - id: soyuz-34
   name: Soyuz 34
   launch: '1979-06-06T18:12:41Z'

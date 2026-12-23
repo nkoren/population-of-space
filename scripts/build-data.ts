@@ -153,6 +153,26 @@ for (const [pid, s] of inSpace) {
 }
 for (const p of people) if (!stays.some((s) => s.person === p.id)) warn(`people.yaml [${p.id}]: has no flights`);
 
+// ------------------------------------------------------------------ what the pages need besides the data
+const read = (file: string) => fs.readFileSync(path.join(ROOT, file), 'utf8');
+const mapped = (read('src/lib/viz/land.gen.ts').match(/CODES = '([^']+)'/)?.[1] ?? '').split(' ');
+for (const c of new Set(stays.map((s) => personById.get(s.person)?.nationality[0] ?? ''))) {
+  if (!c) continue;
+  const svg = `public/img/flags/${c.toLowerCase()}.svg`;
+  if (!fs.existsSync(path.join(ROOT, svg))) warn(`nations.yaml [${c}]: has no flag. Add ${svg}, then run scripts/build-images.mjs`);
+  if (!mapped.includes(c)) warn(`nations.yaml [${c}]: is not on the map, so its people are missing there. Add it to scripts/build-land.mjs and run that`);
+}
+for (const story of ['women', 'nations', 'generations']) {
+  const file = `src/lib/data/${story}.ts`;
+  let last = '';
+  for (const [, id] of read(file).matchAll(/flight: '([^']+)'/g)) {
+    const f = flights.find((q) => q.id === id);
+    if (!f) fail(`${file}: a moment refers to flight "${id}", which does not exist`);
+    else if (f.launch < last) fail(`${file}: the moment on "${id}" is out of launch order`);
+    else last = f.launch;
+  }
+}
+
 // ------------------------------------------------------------------ report
 if (warnings.length) console.warn(warnings.map((w) => `warning: ${w}`).join('\n'));
 if (problems.length) {

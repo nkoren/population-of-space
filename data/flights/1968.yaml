@@ -24,7 +24,7 @@
   launch: '1968-12-21T12:51:00Z'
   landing: '1968-12-27T15:51:42Z'
   launch_nation: US
-  destination: free-flying
+  destination: moon
   sector: government
   crew_up: [jim-lovell, frank-borman, william-anders]
   crew_down: [jim-lovell, frank-borman, william-anders]

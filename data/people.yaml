@@ -90,7 +90,7 @@
   nationality: [RU]
   wiki: https://en.wikipedia.org/wiki/Konstantin_Feoktistov
 - id: vladimir-komarov
-  name: Vladimir Komorav
+  name: Vladimir Komarov
   born: '1927-03-16'
   sex: M
   nationality: [RU]
@@ -258,7 +258,7 @@
   nationality: [UA]
   wiki: https://en.wikipedia.org/wiki/Anatoly_Filipchenko
 - id: viktor-gorbatko
-  name: Victor Gorblatko
+  name: Viktor Gorbatko
   born: '1934-12-03'
   sex: M
   nationality: [RU]
@@ -312,7 +312,7 @@
   nationality: [RU]
   wiki: https://en.wikipedia.org/wiki/Nikolai_Rukavishnikov
 - id: georgy-dobrovolsky
-  name: Georgy Doborvolsky
+  name: Georgy Dobrovolsky
   born: '1928-06-01'
   sex: M
   nationality: [RU]
@@ -465,7 +465,7 @@
   name: Vance D. Brand
   born: '1931-05-09'
   sex: M
-  nationality: [RU]
+  nationality: [US]
   wiki: https://en.wikipedia.org/wiki/Vance_D._Brand
 - id: vitaly-zholobov
   name: Vitaly Zholobov
@@ -612,7 +612,7 @@
   nationality: [MN]
   wiki: https://en.wikipedia.org/wiki/J%C3%BCgderdemidiin_G%C3%BCrragchaa
 - id: robert-crippen
-  name: Robbert Crippen
+  name: Robert Crippen
   born: '1937-09-11'
   sex: M
   nationality: [US]
@@ -819,13 +819,13 @@
   name: Oleg Atkov
   born: '1949-05-09'
   sex: M
-  nationality: [US]
+  nationality: [RU]
   wiki: https://en.wikipedia.org/wiki/Oleg_Atkov
 - id: vladimir-solovyov
   name: Vladimir Solovyov
   born: '1946-11-11'
   sex: M
-  nationality: [US]
+  nationality: [RU]
   wiki: https://en.wikipedia.org/wiki/Vladimir_Solovyov_(cosmonaut)
 - id: rakesh-sharma
   name: Rakesh Sharma
@@ -1818,7 +1818,7 @@
   nationality: [US]
   wiki: https://en.wikipedia.org/wiki/Martin_J._Fettman
 - id: richard-a-searfoss
-  name: Rchard A. Searfoss
+  name: Richard A. Searfoss
   born: '1956-06-05'
   sex: M
   nationality: [US]
@@ -1866,7 +1866,7 @@
   nationality: [JP]
   wiki: https://en.wikipedia.org/wiki/Chiaki_Mukai
 - id: donald-a-thomas
-  name: Donald A Thomas
+  name: Donald A. Thomas
   born: '1955-05-06'
   sex: M
   nationality: [US]
@@ -2235,7 +2235,7 @@
   name: Salizhan Sharipov
   born: '1964-08-24'
   sex: M
-  nationality: [RU, TJ, UZ]
+  nationality: [RU, KG]
   wiki: https://en.wikipedia.org/wiki/Salizhan_Sharipov
 - id: l-c3-a9opold-eyharts
   name: Léopold Eyharts
@@ -2493,7 +2493,7 @@
   name: Mark Shuttleworth
   born: '1973-09-18'
   sex: M
-  nationality: [GB, ZA]
+  nationality: [ZA, GB]
   wiki: https://en.wikipedia.org/wiki/Mark_Shuttleworth
 - id: roberto-vittori
   name: Roberto Vittori
@@ -2727,7 +2727,7 @@
   name: Charles Simonyi
   born: '1948-09-10'
   sex: M
-  nationality: [HU]
+  nationality: [HU, US]
   wiki: https://en.wikipedia.org/wiki/Charles_Simonyi
 - id: oleg-kotov
   name: Oleg Kotov
@@ -3267,7 +3267,7 @@
   name: Andreas Mogensen
   born: '1976-11-02'
   sex: M
-  nationality: [NL]
+  nationality: [DK]
   wiki: https://en.wikipedia.org/wiki/Andreas_Mogensen
 - id: tim-peake
   name: Tim Peake
@@ -3347,12 +3347,6 @@
   sex: M
   nationality: [RU]
   wiki: https://en.wikipedia.org/wiki/Sergey_Prokopyev_(cosmonaut)
-- id: nick-hague
-  name: Nick Hague
-  born: '1975-09-24'
-  sex: M
-  nationality: [US]
-  wiki: https://en.wikipedia.org/wiki/Nick_Hague
 - id: anne-mcclain
   name: Anne McClain
   born: '1979-06-07'
@@ -3365,6 +3359,12 @@
   sex: M
   nationality: [CA]
   wiki: https://en.wikipedia.org/wiki/David_Saint-Jacques
+- id: nick-hague
+  name: Nick Hague
+  born: '1975-09-24'
+  sex: M
+  nationality: [US]
+  wiki: https://en.wikipedia.org/wiki/Nick_Hague
 - id: christina-koch
   name: Christina Koch
   born: '1979-01-29'
@@ -3481,16 +3481,17 @@
   wiki: https://en.wikipedia.org/wiki/Yulia_Peresild
 - id: audrey-powers
   name: Audrey Powers
-  born: '1980-01-01'
+  born: '1976'
   sex: F
   nationality: [US]
   wiki: https://en.wikipedia.org/wiki/Audrey_Powers
 - id: chris-boshuizen-age-birthday-wikipedia-who-nationality-biography-125002-html
   name: Chris Boshuizen
-  born: '1985-01-01'
+  born: null
   sex: M
   nationality: [AU]
   wiki: https://www.tvguidetime.com/people/chris-boshuizen-age-birthday-wikipedia-who-nationality-biography-125002.html
+  note: Sources conflict on the birth date (1977 and 1979).
 - id: glen-de-vries
   name: Glen de Vries
   born: '1972-06-29'
@@ -3541,18 +3542,19 @@
   wiki: https://en.wikipedia.org/wiki/Yusaku_Maezawa
 - id: cameron-bess
   name: Cameron Bess
-  born: '2001-01-01'
+  born: null
   sex: M
   nationality: [US]
+  note: Reported as 23 at the time of the flight; no birth date published.
 - id: dylan-taylor
-  name: Dylan Taylor (executive)
+  name: Dylan Taylor
   born: '1970-10-23'
   sex: M
   nationality: [US]
   wiki: https://en.wikipedia.org/wiki/Dylan_Taylor_(executive)
 - id: evan-dick
   name: Evan Dick
-  born: '1976-01-01'
+  born: null
   sex: M
   nationality: [US]
   wiki: https://en.wikipedia.org/wiki/Evan_Dick
@@ -3564,7 +3566,7 @@
   wiki: https://en.wikipedia.org/wiki/Lane_Bess
 - id: laura-shepard-churchley
   name: Laura Shepard Churchley
-  born: '1947-01-01'
+  born: '1947-07'
   sex: F
   nationality: [US]
 - id: michael-strahan
@@ -3940,7 +3942,7 @@
   name: Eugene Grin
   born: null
   sex: M
-  nationality: [UA]
+  nationality: [UA, US]
 - id: karsen-kitchen
   name: Karsen Kitchen
   born: null
@@ -4054,10 +4056,11 @@
   wiki: https://en.wikipedia.org/wiki/Kirill_Peskov
 - id: chun-wang
   name: Chun Wang
-  born: null
+  born: '1982'
   sex: M
   nationality: [MT, KN]
   wiki: https://en.wikipedia.org/wiki/Chun_Wang
+  note: Birth year approximate.
 - id: jannicke-mikkelsen
   name: Jannicke Mikkelsen
   born: '1986-06-08'
@@ -4066,7 +4069,7 @@
   wiki: https://en.wikipedia.org/wiki/Jannicke_Mikkelsen
 - id: rabea-rogge
   name: Rabea Rogge
-  born: null
+  born: '1995'
   sex: F
   nationality: [DE]
   wiki: https://en.wikipedia.org/wiki/Rabea_Rogge
@@ -4403,3 +4406,36 @@
   sex: M
   nationality: [US]
   wiki: https://en.wikipedia.org/wiki/Anil_Menon
+- id: luke-delaney
+  name: Luke Delaney
+  born: '1979'
+  sex: M
+  nationality: [US]
+  wiki: https://en.wikipedia.org/wiki/Luke_Delaney_(astronaut)
+  note: Only the birth year is published.
+- id: joshua-kutryk
+  name: Joshua Kutryk
+  born: '1982-03-21'
+  sex: M
+  nationality: [CA]
+  wiki: https://en.wikipedia.org/wiki/Joshua_Kutryk
+- id: sergey-teteryatnikov
+  name: Sergey Teteryatnikov
+  born: '1988-12-19'
+  sex: M
+  nationality: [RU]
+  wiki: https://en.wikipedia.org/wiki/Sergey_Teteryatnikov
+- id: wu-yi
+  name: Wu Yi
+  born: '1987-10'
+  sex: M
+  nationality: [CN]
+  wiki: https://en.wikipedia.org/wiki/Wu_Yi_(taikonaut)
+  note: Birth month from the official crew biography; no day published.
+- id: muhammad-zeeshan-ali
+  name: Muhammad Zeeshan Ali
+  born: '1986-08'
+  sex: M
+  nationality: [PK]
+  wiki: https://en.wikipedia.org/wiki/Muhammad_Zeeshan_Ali
+  note: Only the birth month is published.

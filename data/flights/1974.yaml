@@ -14,11 +14,12 @@
   launch: '1974-08-26T19:58:05Z'
   landing: '1974-08-28T20:10:16Z'
   launch_nation: RU
-  destination: salyut-mir
+  destination: free-flying
   sector: government
   crew_up: [gennady-sarafanov, lev-dyomin]
   crew_down: [gennady-sarafanov, lev-dyomin]
   wiki: https://en.wikipedia.org/wiki/Soyuz_15
+  note: Failed to dock with Salyut 3.
 - id: soyuz-16
   name: Soyuz 16
   launch: '1974-12-02T09:40:00Z'

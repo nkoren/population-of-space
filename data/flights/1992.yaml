@@ -36,8 +36,8 @@
   launch_nation: US
   destination: free-flying
   sector: government
-  crew_up: [daniel-brandenstein, william-e-thornton, kathryn-c-thornton, pierre-j-thuot, bruce-e-melnick, richard-hieb, kevin-p-chilton]
-  crew_down: [daniel-brandenstein, william-e-thornton, kathryn-c-thornton, pierre-j-thuot, bruce-e-melnick, richard-hieb,
+  crew_up: [daniel-brandenstein, thomas-akers, kathryn-c-thornton, pierre-j-thuot, bruce-e-melnick, richard-hieb, kevin-p-chilton]
+  crew_down: [daniel-brandenstein, thomas-akers, kathryn-c-thornton, pierre-j-thuot, bruce-e-melnick, richard-hieb,
     kevin-p-chilton]
   wiki: https://en.wikipedia.org/wiki/STS-49
 - id: sts-50

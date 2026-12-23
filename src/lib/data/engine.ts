@@ -5,7 +5,7 @@ import { utcYear, utcMonth, utcDay, type CountableTimeInterval } from 'd3-time';
 import { bisector } from 'd3-array';
 import type { Dataset, Stay } from './types';
 import { DAY } from './load';
-import { OTHER, PALETTE, fixedColor, orderOf, type Dimension } from './dimensions';
+import { PALETTE, fixedColor, orderOf, type Dimension } from './dimensions';
 
 export type Resolution = 'year' | 'month' | 'exact';
 export type MetricId = 'population' | 'cumulativeDays' | 'launched' | 'newcomers' | 'cumulativePeople';
@@ -13,6 +13,8 @@ export type MetricId = 'population' | 'cumulativeDays' | 'launched' | 'newcomers
 export interface Metric {
   id: MetricId;
   label: string;
+  /** for the row of buttons */
+  short: string;
   unit: string;
   hint: string;
   /** exact (event-level) resolution is meaningful only for instantaneous quantities */
@@ -22,11 +24,11 @@ export interface Metric {
 }
 
 export const METRICS: Metric[] = [
-  { id: 'population', label: 'Population of space', unit: 'people', hint: 'Average number of people in space over each period (exact headcount at “event” resolution).', supportsExact: true, cumulative: false },
-  { id: 'cumulativeDays', label: 'Cumulative person-days', unit: 'person-days', hint: 'Running total of all human time in space since 1961.', supportsExact: false, cumulative: true },
-  { id: 'launched', label: 'People launched', unit: 'people', hint: 'Number of people who left Earth in each period (one per launch, repeat flyers counted again).', supportsExact: false, cumulative: false },
-  { id: 'newcomers', label: 'First-time flyers', unit: 'people', hint: 'People making their first trip to space in each period.', supportsExact: false, cumulative: false },
-  { id: 'cumulativePeople', label: 'People who have flown', unit: 'people', hint: 'Running total of distinct humans who have been to space.', supportsExact: false, cumulative: true },
+  { id: 'population', label: 'Population of space', short: 'In space', unit: 'people', hint: 'Average number of people in space over each period (exact headcount at “event” resolution).', supportsExact: true, cumulative: false },
+  { id: 'cumulativeDays', label: 'Cumulative person-days', short: 'Total time', unit: 'person-days', hint: 'Running total of all human time in space since 1961.', supportsExact: false, cumulative: true },
+  { id: 'launched', label: 'People launched', short: 'Launched', unit: 'people', hint: 'Number of people who left Earth in each period (one per launch, repeat flyers counted again).', supportsExact: false, cumulative: false },
+  { id: 'newcomers', label: 'First-time flyers', short: 'First flights', unit: 'people', hint: 'People making their first trip to space in each period.', supportsExact: false, cumulative: false },
+  { id: 'cumulativePeople', label: 'People who have flown', short: 'Total people', unit: 'people', hint: 'Running total of distinct humans who have been to space.', supportsExact: false, cumulative: true },
 ];
 export const metricById = (id: string) => METRICS.find((m) => m.id === id) ?? METRICS[0];
 
@@ -71,18 +73,11 @@ function makeBins(res: Exclude<Resolution, 'exact'>, from: number, to: number): 
   return { x, xEnd };
 }
 
-/** Chooses display order + collapses long tails into "other". */
-function finalizeSeries(raw: Map<string, number[]>, dim: Dimension, ds: Dataset, n: number): Series[] {
+/** Display order, labels and colours. Long tails are folded beforehand, by the lens (see lens.ts). */
+function finalizeSeries(raw: Map<string, number[]>, dim: Dimension, ds: Dataset): Series[] {
   const sum = (v: number[]) => v.reduce((a, b) => a + b, 0);
-  let entries = [...raw.entries()].map(([key, values]) => ({ key, values, size: sum(values) }));
+  const entries = [...raw.entries()].map(([key, values]) => ({ key, values, size: sum(values) }));
   entries.sort((a, b) => b.size - a.size);
-  if (dim.topN && entries.length > dim.topN + 1) {
-    const keep = entries.slice(0, dim.topN);
-    const rest = entries.slice(dim.topN);
-    const other = new Array<number>(n).fill(0);
-    for (const e of rest) for (let i = 0; i < n; i++) other[i] += e.values[i];
-    entries = [...keep, { key: OTHER, values: other, size: sum(other) }];
-  }
   const order = orderOf(dim, ds);
   if (order.length) {
     const rank = new Map(order.map((k, i) => [k, i]));
@@ -97,7 +92,7 @@ function finalizeSeries(raw: Map<string, number[]>, dim: Dimension, ds: Dataset,
       color = PALETTE[paletteIdx % PALETTE.length];
     }
     used.add(color);
-    return { key: e.key, label: e.key === OTHER ? 'Other' : dim.labelOf(e.key, ds), color, values: e.values };
+    return { key: e.key, label: dim.labelOf(e.key, ds), color, values: e.values };
   });
 }
 
@@ -153,17 +148,12 @@ export function aggregate(ds: Dataset, q: Query): Aggregate {
   }
   if (metric.cumulative) for (const r of raw.values()) for (let i = 1; i < n; i++) r[i] += r[i - 1];
 
-  const series = finalizeSeries(raw, dim, ds, n);
+  const series = finalizeSeries(raw, dim, ds);
   const total = new Array<number>(n).fill(0);
   for (const s of series) for (let i = 0; i < n; i++) total[i] += s.values[i];
   if (metric.id === 'population') {
-    // Each series gets its own low/high envelope. Keys that were folded into "Other" are
-    // exactly those not owned by any other series.
-    const named = new Set(series.filter((s) => s.key !== OTHER).map((s) => s.key));
-    for (const s of series) {
-      const mine = s.key === OTHER ? (k: string) => !named.has(k) : (k: string) => k === s.key;
-      s.band = populationBand(stays, x, xEnd, (st) => mine(dim.key(st)));
-    }
+    // Each series gets its own low/high envelope.
+    for (const s of series) s.band = populationBand(stays, x, xEnd, (st) => dim.key(st) === s.key);
   }
   return { x, xEnd, series, total, resolution: res, metric };
 }
@@ -225,7 +215,7 @@ function exactPopulation(ds: Dataset, stays: Stay[], dim: Dimension, from: numbe
     cols.push(cols[cols.length - 1]);
   }
   const raw = new Map<string, number[]>(keys.map((k, j) => [k, cols.map((c) => c[j])]));
-  const series = finalizeSeries(raw, dim, ds, x.length);
+  const series = finalizeSeries(raw, dim, ds);
   const total = x.map((_, i) => series.reduce((a, s) => a + s.values[i], 0));
   return { x, xEnd: x, series, total, resolution: 'exact', metric };
 }
@@ -242,26 +232,6 @@ export interface Headline {
   firstLaunch: number;
   lastLaunch: number;
   continuousSince: number | null;
-}
-
-/**
- * Start of the current unbroken stretch in which at least one of `stays` was in space, or null
- * if none of them is in space now. Pass a filtered list to ask about a subset (one sex, say).
- */
-export function occupiedSince(stays: Stay[]): number | null {
-  const evs: { t: number; d: number }[] = [];
-  for (const s of stays) {
-    evs.push({ t: s.start, d: 1 });
-    if (!s.ongoing) evs.push({ t: s.end, d: -1 });
-  }
-  evs.sort((a, b) => a.t - b.t || a.d - b.d);
-  let cur = 0;
-  let since: number | null = null;
-  for (const e of evs) {
-    if (cur === 0 && e.d > 0) since = e.t;
-    cur += e.d;
-  }
-  return cur > 0 ? since : null;
 }
 
 export function headline(ds: Dataset): Headline {
@@ -303,43 +273,3 @@ export function headline(ds: Dataset): Headline {
 }
 
 export { utcDay };
-
-// ---------------------------------------------------------------- snapshot of who is up right now
-
-/** Headcount per category among the people in space at the end of the dataset. */
-export function snapshot(ds: Dataset, dim: Dimension): SeriesTotal[] {
-  const raw = new Map<string, number[]>();
-  for (const s of ds.stays) {
-    if (!s.ongoing) continue;
-    const k = dim.key(s);
-    raw.set(k, [(raw.get(k)?.[0] ?? 0) + 1]);
-  }
-  return finalizeSeries(raw, dim, ds, 1).map((s) => ({ key: s.key, label: s.label, color: s.color, value: s.values[0] }));
-}
-
-// ---------------------------------------------------------------- totals over the range (for ring charts)
-
-export interface SeriesTotal {
-  key: string;
-  label: string;
-  color: string;
-  value: number;
-}
-
-/**
- * Collapses an aggregate to one number per series over its whole time range.
- * Instantaneous headcounts are integrated to person-days; per-period counts are summed;
- * running totals take their final value. Returns the unit the numbers are in.
- */
-export function seriesTotals(agg: Aggregate): { totals: SeriesTotal[]; unit: string } {
-  const n = agg.x.length;
-  const integrate = agg.metric.id === 'population';
-  const totals = agg.series.map((s) => {
-    let v = 0;
-    if (agg.metric.cumulative) v = n ? s.values[n - 1] : 0;
-    else if (integrate) for (let i = 0; i < n; i++) v += s.values[i] * ((agg.xEnd[i] ?? agg.x[i + 1] ?? agg.x[i]) - agg.x[i]) / DAY;
-    else for (let i = 0; i < n; i++) v += s.values[i];
-    return { key: s.key, label: s.label, color: s.color, value: v };
-  });
-  return { totals, unit: integrate ? 'person-days' : agg.metric.unit };
-}

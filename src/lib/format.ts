@@ -8,6 +8,7 @@ export const fmtPct = format('.0%');
 export const fmtPct1 = format('.1%');
 export const fmtDate = utcFormat('%-d %b %Y');
 export const fmtDateTime = utcFormat('%-d %b %Y, %H:%M UTC');
+export const fmtClock = utcFormat('%-d %b %Y, %H:%M:%S UTC');
 export const fmtMonth = utcFormat('%b %Y');
 export const fmtYear = utcFormat('%Y');
 
@@ -32,8 +33,8 @@ export function fmtValue(v: number): string {
 }
 
 export function fmtDays(d: number): string {
-  if (d < 1) return `${Math.round(d * 24 * 60)} min`;
-  if (d < 2) return `${fmtDec1(d)} day`;
+  if (d < 1 / 12) return `${Math.round(d * 24 * 60)} min`;
+  if (d < 1) return `${fmtDec1(d * 24)} hours`;
   if (d < 100) return `${fmtDec1(d)} days`;
   return `${fmtInt(d)} days`;
 }

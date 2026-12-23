@@ -14,11 +14,12 @@
   launch: '1977-10-09T02:40:35Z'
   landing: '1977-10-11T03:25:20Z'
   launch_nation: RU
-  destination: salyut-mir
+  destination: free-flying
   sector: government
   crew_up: [valery-ryumin, vladimir-kovalyonok]
   crew_down: [valery-ryumin, vladimir-kovalyonok]
   wiki: https://en.wikipedia.org/wiki/Soyuz_25
+  note: Failed to dock with Salyut 6.
 - id: soyuz-26
   name: Soyuz 26
   launch: '1977-12-10T01:18:40Z'

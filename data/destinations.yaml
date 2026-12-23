@@ -7,7 +7,7 @@
   description: Flights that crossed the 100 km Kármán line without reaching orbit (X-15 flights 90 and 91, Mercury-Redstone, New Shepard, SpaceShipOne). Flights that peaked below 100 km, such as Virgin Galactic, are not counted.
 - id: moon
   name: Moon
-  description: Apollo lunar missions.
+  description: Crewed flights to the Moon (Apollo, Artemis).
 - id: salyut-mir
   name: Salyut / Mir
   description: 'Soviet and Russian space stations: Salyut 1-7 and Mir.'

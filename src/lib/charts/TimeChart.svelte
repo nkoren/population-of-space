@@ -1,57 +1,41 @@
 <script lang="ts">
-  // The one chart. Renders an Aggregate as a stacked area, multi-line or
-  // 100%-share chart and morphs smoothly whenever the aggregate changes —
-  // including across breakdowns and resolutions, by resampling the outgoing
-  // frame onto the incoming time axis before tweening.
+  // Renders an Aggregate as a stacked area, multi-line or 100%-share chart and morphs smoothly
+  // whenever the aggregate changes, including across breakdowns and resolutions, by resampling
+  // the outgoing frame onto the incoming time axis before tweening. On narrow screens it keeps a
+  // readable width and swipes sideways under a fixed value axis.
   import { scaleUtc, scaleLinear } from 'd3-scale';
   import { area, line, curveLinear, curveStepAfter } from 'd3-shape';
   import { bisector } from 'd3-array';
   import { Tween } from 'svelte/motion';
   import { cubicOut } from 'svelte/easing';
   import type { Aggregate, Resolution, Series } from '$lib/data/engine';
+  import type { Moment } from '$lib/data/story';
+  import { still } from '$lib/data/time';
   import { fmtValue, fmtCompact, fmtYear, fmtMonth, fmtDateTime } from '$lib/format';
+  import Swipe from '$lib/viz/Swipe.svelte';
   import { utcFormat } from 'd3-time-format';
 
-  export type ChartMode = 'stacked' | 'line' | 'share' | 'ring';
+  export type ChartMode = 'stacked' | 'line' | 'share';
 
   interface Props {
     agg: Aggregate;
     mode?: ChartMode;
     height?: number;
     unit?: string;
-    /** hide the legend (e.g. for single-series charts) */
-    legend?: boolean;
     /** draw the low/high headcount band around each line (line mode, binned resolutions) */
     bands?: boolean;
-    /** Called when the user zooms or pans the year range with the wheel, a drag or a pinch. */
+    /** Series to bring forward. */
+    highlight?: string | null;
+    /** Events marked with a diamond on the time axis. */
+    marks?: { t: number; moment: Moment }[];
+    /** Narrowest the plot may get before it swipes sideways instead. */
+    min?: number;
+    /** Called when the user pans the years by dragging, or zooms with a pinch or ctrl + wheel. */
     onrange?: (from: number, to: number) => void;
     /** Inclusive [min, max] years the range may cover; pans keep their span within these. */
     yearBounds?: [number, number];
-    /** Where the year labels go. */
-    xAxis?: 'top' | 'bottom';
-    /** Instants whose pixel positions the caller wants back through `layout` (story annotations). */
-    markers?: number[];
-    /**
-     * Bound output for callers that draw annotations around the chart: each marker's x position
-     * and the zero axis's y position, both in px from the chart's top-left corner.
-     */
-    layout?: { markerX: number[]; axisY: number };
   }
-  let {
-    agg,
-    mode: modeProp = 'stacked',
-    height = 420,
-    unit = '',
-    legend = true,
-    bands = true,
-    onrange,
-    yearBounds,
-    xAxis = 'bottom',
-    markers = [],
-    layout = $bindable({ markerX: [], axisY: 0 }),
-  }: Props = $props();
-  // 'ring' is rendered by RingChart; treat it as stacked here so the fallback is sane.
-  const mode = $derived(modeProp === 'ring' ? 'stacked' : modeProp);
+  let { agg, mode = 'stacked', height = 420, unit = '', bands = true, highlight = null, marks = [], min = 0, onrange, yearBounds }: Props = $props();
 
   interface Frame {
     x: number[];
@@ -126,8 +110,8 @@
     }
     return max > 0 ? scaleLinear().domain([0, max]).nice(5).domain()[1] : 1;
   }
-  const tween = new Tween<Frame>(toFrame(agg), { duration: 700, easing: cubicOut, interpolate: interpolateFrame });
-  const yTween = new Tween(yMaxOf(toFrame(agg), mode), { duration: 700, easing: cubicOut });
+  const tween = new Tween<Frame>(toFrame(agg), { duration: still ? 0 : 700, easing: cubicOut, interpolate: interpolateFrame });
+  const yTween = new Tween(yMaxOf(toFrame(agg), mode), { duration: still ? 0 : 700, easing: cubicOut });
   $effect(() => {
     const f = toFrame(agg);
     tween.target = f;
@@ -136,7 +120,8 @@
 
   // ------------------------------------------------------------ layout
   let width = $state(800);
-  const margin = $derived(xAxis === 'top' ? { top: 30, right: 16, bottom: 12, left: 48 } : { top: 12, right: 16, bottom: 30, left: 48 });
+  let swiping = $state(false);
+  const margin = $derived({ top: 12, right: swiping ? 12 : 2, bottom: 32, left: swiping ? 12 : 44 });
   const innerW = $derived(Math.max(10, width - margin.left - margin.right));
   const innerH = $derived(height - margin.top - margin.bottom);
 
@@ -329,17 +314,10 @@
     );
   }
 
-  $effect(() => {
-    const markerX = markers.map((t) => xScale(t) + margin.left);
-    const axisY = margin.top + innerH;
-    const same = axisY === layout.axisY && markerX.length === layout.markerX.length && markerX.every((x, i) => Math.abs(x - layout.markerX[i]) < 0.01);
-    if (!same) layout = { markerX, axisY };
-  });
-
   const yTicks = $derived(yScale.ticks(5));
   const xTicks = $derived.by(() => {
     const end = xScale.domain()[1].getTime();
-    return xScale.ticks(Math.max(2, Math.floor(innerW / 90))).filter((t) => t.getTime() < end);
+    return xScale.ticks(Math.max(2, Math.floor(innerW / 62))).filter((t) => t.getTime() < end);
   });
   // Tick labels: the year at January, the month name at other month starts, day-of-month within a month.
   const fmtMon = utcFormat('%b');
@@ -349,13 +327,10 @@
 
   // ------------------------------------------------------------ hover
   let hoverI = $state<number | null>(null);
-  let hoverKey = $state<string | null>(null);
-  let mouseX = $state(0);
   const bisX = bisector<number, number>((d) => d).center;
-  function onMove(e: MouseEvent) {
+  function onMove(e: PointerEvent) {
     const rect = (e.currentTarget as SVGElement).getBoundingClientRect();
     const x = e.clientX - rect.left - margin.left;
-    mouseX = x;
     if (x < 0 || x > innerW || frame.x.length === 0) {
       hoverI = null;
       return;
@@ -363,9 +338,17 @@
     const t = xScale.invert(x).getTime();
     hoverI = step ? Math.max(0, bisector<number, number>((d) => d).right(frame.x, t) - 1) : bisX(px, t);
   }
+  function onKey(e: KeyboardEvent) {
+    const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    const n = frame.x.length;
+    if (!d || !n) return;
+    e.preventDefault();
+    hoverI = Math.max(0, Math.min(n - 1, (hoverI ?? (d > 0 ? -1 : n)) + d));
+  }
+
   // ------------------------------------------------------------ range gestures
-  // Wheel zooms, drag pans, and on touch screens a two-finger pinch zooms. All of them read
-  // the range from the target aggregate (not the tweened frame) so quick successive inputs
+  // Drag pans; ctrl + wheel (which is also what a trackpad pinch sends) and a two-finger pinch
+  // zoom. A plain wheel scrolls the page. All of them read the range from the target aggregate (not the tweened frame) so quick successive inputs
   // accumulate instead of recomputing against a mid-animation axis.
   const curRange = () => {
     if (agg.x.length === 0) return null;
@@ -403,7 +386,7 @@
     const el = svgEl;
     if (!el || !onrange) return;
     const onWheel = (e: WheelEvent) => {
-      if (e.deltaY === 0) return;
+      if (e.deltaY === 0 || !(e.ctrlKey || e.metaKey)) return;
       e.preventDefault();
       const r = curRange();
       if (!r) return;
@@ -439,6 +422,7 @@
     gesture = { ...r, f0: f, d0: d };
   }
   function onPointerDown(e: PointerEvent) {
+    onMove(e);
     if (!onrange || (e.pointerType === 'mouse' && e.button !== 0)) return;
     const el = e.currentTarget as SVGSVGElement;
     try {
@@ -452,6 +436,7 @@
     if (e.pointerType === 'mouse') e.preventDefault(); // no text selection while dragging
   }
   function onPointerMove(e: PointerEvent) {
+    onMove(e);
     if (!pointers.has(e.pointerId) || !gesture) return;
     pointers.set(e.pointerId, e.clientX);
     const el = e.currentTarget as SVGSVGElement;
@@ -498,132 +483,154 @@
   });
   const tooltipLeft = $derived(hoverI === null ? 0 : xScale(px[hoverI]) + margin.left);
   const flip = $derived(tooltipLeft > width * 0.6);
+
+  // ------------------------------------------------------------ moments
+  const placed = $derived(marks.map((m) => ({ ...m, x: xScale(m.t) + margin.left })).filter((m) => m.x >= margin.left && m.x <= width - margin.right));
+  let on = $state<string | null>(null);
+  const shown = $derived(placed.find((m) => m.moment.flight === on));
+  let marksEl = $state<HTMLElement>();
+  /** One tab stop for all of them; the arrow keys go from one to the next. */
+  function onMarkKey(e: KeyboardEvent, i: number) {
+    if (e.key === 'Escape') return void (on = null);
+    const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    if (!d) return;
+    e.preventDefault();
+    (marksEl?.children[i + d] as HTMLElement | undefined)?.focus();
+  }
+  const summary = $derived(`${agg.metric.label} by ${agg.resolution === 'exact' ? 'launch and landing' : agg.resolution}, ${agg.series.map((q) => q.label).join(', ')}.`);
 </script>
 
-<div class="chart" bind:clientWidth={width}>
-  {#if frame.x.length === 0 || live.length === 0}
-    <div class="empty" style:height="{height}px">No data for this selection.</div>
-  {:else}
-    {#if legend && live.length > 1}
-      <div class="legend">
-        {#each [...layers].reverse() as l (l.s.key)}
-          <button
-            class="chip"
-            class:dim={hoverKey !== null && hoverKey !== l.s.key}
-            onmouseenter={() => (hoverKey = l.s.key)}
-            onmouseleave={() => (hoverKey = null)}
-            onfocus={() => (hoverKey = l.s.key)}
-            onblur={() => (hoverKey = null)}
-          >
-            <span class="swatch" style:background={l.s.color}></span>{l.s.label}
-          </button>
-        {/each}
-      </div>
-    {/if}
-    <svg
-      bind:this={svgEl}
-      {width}
-      {height}
-      class:pannable={!!onrange}
-      class:dragging
-      onmousemove={onMove}
-      onmouseleave={() => (hoverI = null)}
-      onpointerdown={onPointerDown}
-      onpointermove={onPointerMove}
-      onpointerup={onPointerUp}
-      onpointercancel={onPointerUp}
-      role="img"
-      aria-label="Chart"
-    >
-      <g transform="translate({margin.left},{margin.top})">
-        <!-- grid + axes -->
-        {#each yTicks as t}
-          <line class="grid" x1="0" x2={innerW} y1={yScale(t)} y2={yScale(t)} />
-          <text class="ytick" x="-8" y={yScale(t)} dy="0.32em" text-anchor="end">{fmtY(t)}</text>
-        {/each}
-        {#each xTicks as t}
-          <text class="xtick" x={xScale(t)} y={xAxis === 'top' ? -10 : innerH + 20} text-anchor="middle">{fmtXTick(t)}</text>
-        {/each}
-        <line class="axis" x1="0" x2={innerW} y1={innerH} y2={innerH} />
-        {#if xAxis === 'top'}
-          <line class="axis" x1="0" x2={innerW} y1="0" y2="0" />
-        {/if}
+{#if frame.x.length === 0 || live.length === 0}
+  <div class="empty" style:height="{height}px">No data for this selection.</div>
+{:else}
+  <Swipe {min} bind:swiping>
+    {#snippet children(wide)}
+      <div class="chart" style:width="{wide}px" bind:clientWidth={width}>
+        <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+        <svg
+          bind:this={svgEl}
+          {width}
+          {height}
+          class:pannable={!!onrange}
+          class:dragging
+          tabindex="0"
+          onpointerdown={onPointerDown}
+          onpointermove={onPointerMove}
+          onpointerup={onPointerUp}
+          onpointercancel={onPointerUp}
+          onpointerleave={() => (hoverI = null)}
+          onkeydown={onKey}
+          onblur={() => (hoverI = null)}
+          role="application"
+          aria-label="{summary} Use the left and right arrow keys to read each point."
+        >
+          <g transform="translate({margin.left},{margin.top})">
+            {#each yTicks as t (t)}
+              <line class="grid" x1="0" x2={innerW} y1={yScale(t)} y2={yScale(t)} />
+              {#if !swiping}<text x="-9" y={yScale(t)} dy="0.32em" text-anchor="end">{fmtY(t)}</text>{/if}
+            {/each}
+            {#each xTicks as t (+t)}
+              <text x={xScale(t)} y={innerH + 24} text-anchor="middle">{fmtXTick(t)}</text>
+            {/each}
+            <line class="axis" x1="0" x2={innerW} y1={innerH} y2={innerH} />
 
-        <!-- bands sit under every line so no envelope covers another series' stroke -->
-        {#if showBands}
-          {#each layers as l (l.s.key)}
-            {#if l.s.band}
-              <path class="band" d={bandPath(l)} fill={l.s.color} opacity={hoverKey !== null && hoverKey !== l.s.key ? 0.05 : 0.2} />
+            <!-- bands sit under every line so no envelope covers another series' stroke -->
+            {#if showBands}
+              {#each layers as l (l.s.key)}
+                {#if l.s.band}
+                  <path class="band" d={bandPath(l)} fill={l.s.color} opacity={highlight !== null && highlight !== l.s.key ? 0.05 : 0.2} />
+                {/if}
+              {/each}
             {/if}
-          {/each}
-        {/if}
 
-        <!-- layers -->
-        {#each layers as l, li (l.s.key)}
-          {@const dim = hoverKey !== null && hoverKey !== l.s.key}
-          {@const gl = grid.layers[li]}
-          {#if mode === 'line'}
-            <path class="line" d={linePath(l, gl)} stroke={l.s.color} opacity={dim ? 0.2 : 1} />
-          {:else}
-            <path class="area" d={areaPath(l, gl)} fill={l.s.color} opacity={dim ? 0.25 : 0.9} />
-            {#if step}
-              <path class="edge" d={edgePath(l)} stroke={l.s.color} opacity={dim ? 0.25 : 1} />
+            {#each layers as l, li (l.s.key)}
+              {@const dim = highlight !== null && highlight !== l.s.key}
+              {@const gl = grid.layers[li]}
+              {#if mode === 'line'}
+                <path class="line" d={linePath(l, gl)} stroke={l.s.color} opacity={dim ? 0.2 : 1} />
+              {:else}
+                <path class="area" d={areaPath(l, gl)} fill={l.s.color} opacity={dim ? 0.22 : 0.94} />
+                {#if step}
+                  <path class="edge" d={edgePath(l)} stroke={l.s.color} opacity={dim ? 0.22 : 1} />
+                {/if}
+              {/if}
+            {/each}
+
+            {#if hoverI !== null && px[hoverI] !== undefined}
+              <line class="rule" x1={xScale(px[hoverI])} x2={xScale(px[hoverI])} y1="0" y2={innerH} />
+              {#each layers as l (l.s.key)}
+                {#if l.s.values[hoverI] > 1e-6}
+                  <circle cx={xScale(px[hoverI])} cy={yScale(l.y1[hoverI])} r="3.5" fill={l.s.color} class="dot" />
+                {/if}
+              {/each}
             {/if}
-          {/if}
-        {/each}
+          </g>
+        </svg>
 
-        <!-- hover -->
-        {#if hoverI !== null}
-          <line class="rule" x1={xScale(px[hoverI])} x2={xScale(px[hoverI])} y1="0" y2={innerH} />
-          {#each layers as l (l.s.key)}
-            {#if l.s.values[hoverI] > 1e-6}
-              <circle cx={xScale(px[hoverI])} cy={yScale(l.y1[hoverI])} r="3.5" fill={l.s.color} class="dot" />
-            {/if}
-          {/each}
-        {/if}
-      </g>
-    </svg>
-
-    {#if hoverI !== null && tooltipRows.length}
-      <div class="tooltip" style:left="{tooltipLeft}px" style:top="{margin.top}px" class:flip>
-        <div class="tt-title">{labelFor(hoverI)}</div>
-        {#each tooltipRows.slice(0, 12) as r}
-          <div class="tt-row">
-            <span class="swatch" style:background={r.s.color}></span>
-            <span class="tt-label">{r.s.label}</span>
-            <span class="tt-val">{fmtValue(r.v)}</span>
-            {#if live.length > 1 && mode !== 'line'}<span class="tt-share">{Math.round(r.share * 100)}%</span>{/if}
-            {#if showBands && r.s.band}<span class="tt-range">{fmtValue(r.s.band.min[hoverI])} – {fmtValue(r.s.band.max[hoverI])}</span>{/if}
-          </div>
-        {/each}
-        {#if live.length > 1}
-          <div class="tt-row total">
-            <span class="swatch"></span>
-            <span class="tt-label">Total</span>
-            <span class="tt-val">{fmtValue(totals[hoverI])}</span>
-            {#if mode !== 'line'}<span class="tt-share"></span>{/if}
+        {#if placed.length}
+          <div class="marks" bind:this={marksEl} style:top="{margin.top + innerH}px" role="group" aria-label="Moments">
+            {#each placed as m, i (m.moment.flight)}
+              <button
+                style:left="{m.x}px"
+                class:on={on === m.moment.flight}
+                tabindex={(on ?? placed[0].moment.flight) === m.moment.flight ? 0 : -1}
+                aria-label="{m.moment.title}. {m.moment.sub}"
+                onpointerenter={() => (on = m.moment.flight)}
+                onpointerleave={(e) => e.pointerType === 'mouse' && (on = null)}
+                onfocus={() => (on = m.moment.flight)}
+                onblur={() => (on = null)}
+                onkeydown={(e) => onMarkKey(e, i)}
+              ></button>
+            {/each}
           </div>
         {/if}
-        {#if unit}<div class="tt-unit">{unit}</div>{/if}
-      </div>
-    {/if}
 
-  {/if}
-</div>
+        {#if shown}
+          <div class="tooltip-box moment" style:left="{Math.max(130, Math.min(width - 130, shown.x))}px" style:bottom="{height - margin.top - innerH + 14}px">
+            {#if shown.moment.image}<img src={shown.moment.image} alt="" style:object-position={shown.moment.focus ?? '50% 22%'} />{/if}
+            <b>{shown.moment.title}</b>
+            <span>{shown.moment.sub}</span>
+            {#if shown.moment.credit}<small>{shown.moment.credit}</small>{/if}
+          </div>
+        {:else if hoverI !== null && tooltipRows.length && !dragging}
+          <div class="tooltip-box tip" style:left="{tooltipLeft}px" style:top="{margin.top}px" class:flip>
+            <b>{labelFor(hoverI)}</b>
+            {#each tooltipRows.slice(0, 12) as r (r.s.key)}
+              <div class="row">
+                <i style:background={r.s.color}></i>
+                <span>{r.s.label}</span>
+                <b>{fmtValue(r.v)}</b>
+                {#if live.length > 1 && mode !== 'line'}<em>{Math.round(r.share * 100)}%</em>{/if}
+                {#if showBands && r.s.band}<em>{fmtValue(r.s.band.min[hoverI])}–{fmtValue(r.s.band.max[hoverI])}</em>{/if}
+              </div>
+            {/each}
+            {#if live.length > 1}<div class="row total"><i></i><span>Total</span><b>{fmtValue(totals[hoverI])}</b>{#if mode !== 'line' || showBands}<em></em>{/if}</div>{/if}
+            {#if unit}<div class="unit">{unit}</div>{/if}
+          </div>
+        {/if}
+      </div>
+    {/snippet}
+    {#snippet over()}{#each yTicks as t (t)}<span class="held" style:top="{margin.top + yScale(t)}px">{fmtY(t)}</span>{/each}{/snippet}
+  </Swipe>
+{/if}
 
 <style>
   .chart {
     position: relative;
-    width: 100%;
   }
   svg {
     display: block;
     overflow: visible;
-    font-family: var(--font-body);
+    touch-action: pan-x pan-y;
+  }
+  svg:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 4px;
+    border-radius: 4px;
   }
   svg.pannable {
     cursor: grab;
-    touch-action: pan-y; /* vertical swipes scroll the page; horizontal ones and pinches pan/zoom the range */
+    touch-action: pan-y; /* vertical swipes scroll the page; horizontal ones and pinches pan and zoom */
     user-select: none;
     -webkit-user-select: none;
   }
@@ -635,15 +642,16 @@
     stroke-width: 1;
   }
   .axis {
-    stroke: var(--line);
+    stroke: var(--line-strong);
   }
-  .ytick,
-  .xtick {
-    fill: var(--chart-axis);
-    font-size: 11.5px;
-    font-variant-numeric: tabular-nums;
+  text {
+    fill: var(--ink-2);
+    font-family: var(--font-mono);
+    font-size: 11px;
   }
-  .area {
+  .area,
+  .band,
+  .line {
     transition: opacity 0.2s;
   }
   .edge {
@@ -654,114 +662,125 @@
   }
   .band {
     pointer-events: none;
-    transition: opacity 0.2s;
-  }
-  .tt-range {
-    color: var(--ink-2);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-    margin-left: 8px;
   }
   .line {
     fill: none;
     stroke-width: 2.2;
     stroke-linejoin: round;
     stroke-linecap: round;
-    transition: opacity 0.2s;
   }
   .rule {
-    stroke: var(--ink-3);
+    stroke: var(--ink-2);
     stroke-width: 1;
-    stroke-dasharray: 3 3;
     pointer-events: none;
   }
   .dot {
-    stroke: var(--bg-elev);
+    stroke: #0a0d18;
     stroke-width: 1.5;
     pointer-events: none;
   }
   .empty {
     display: grid;
     place-items: center;
-    color: var(--ink-3);
+    color: var(--ink-2);
   }
-  .tooltip {
+  .marks {
     position: absolute;
-    transform: translateX(12px);
-    background: var(--bg-elev);
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    box-shadow: var(--shadow);
-    padding: 8px 12px;
-    font-size: 12.5px;
-    pointer-events: none;
-    min-width: 200px;
-    z-index: 2;
+    left: 0;
   }
-  .tooltip.flip {
+  .marks button {
+    position: absolute;
+    width: 20px;
+    height: 24px;
+    margin: -12px 0 0 -10px;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .marks button::before {
+    content: '';
+    position: absolute;
+    left: 6px;
+    top: 8px;
+    width: 8px;
+    height: 8px;
+    transform: rotate(45deg);
+    background: var(--gold);
+    box-shadow: 0 0 0 1.5px #0a0d18;
+    transition: scale 0.15s;
+  }
+  .marks button.on::before {
+    scale: 1.5;
+  }
+  .marks button:focus-visible {
+    outline: none;
+  }
+  .marks button:focus-visible::before {
+    box-shadow: 0 0 0 2px #0a0d18, 0 0 0 4px #fff;
+  }
+  .tip,
+  .moment {
+    position: absolute;
+    z-index: 3;
+  }
+  .tip {
+    min-width: 190px;
+    transform: translateX(12px);
+  }
+  .tip.flip {
     transform: translateX(calc(-100% - 12px));
   }
-  .tt-title {
-    font-weight: 600;
-    margin-bottom: 4px;
-  }
-  .tt-row {
+  .row {
     display: grid;
-    grid-template-columns: 10px 1fr auto auto;
+    grid-template-columns: 9px 1fr auto auto;
     gap: 8px;
     align-items: center;
-    line-height: 1.7;
+    white-space: nowrap;
   }
-  .tt-row.total {
-    border-top: 1px solid var(--line);
-    margin-top: 3px;
-    padding-top: 3px;
-    font-weight: 600;
+  .row i {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
   }
-  .tt-val {
+  .row b {
     font-variant-numeric: tabular-nums;
-    font-weight: 500;
   }
-  .tt-share {
+  .row em {
+    min-width: 2.4em;
+    font-style: normal;
     font-variant-numeric: tabular-nums;
-    color: var(--ink-3);
-    min-width: 32px;
     text-align: right;
   }
-  .tt-unit {
+  .row.total {
+    margin-top: 4px;
+    padding-top: 4px;
+    border-top: 1px solid var(--line);
+  }
+  .unit {
+    font-size: 0.76rem;
     color: var(--ink-3);
-    font-size: 11px;
-    margin-top: 2px;
   }
-  .swatch {
-    display: inline-block;
-    width: 10px;
-    height: 10px;
-    border-radius: 3px;
+  .moment {
+    width: 240px;
+    transform: translateX(-50%);
   }
-  .legend {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 6px;
-    padding: 0 0 8px 48px;
+  .moment img {
+    display: block;
+    width: calc(100% + 26px);
+    height: 120px;
+    margin: -9px -13px 9px;
+    border-radius: 9px 9px 0 0;
+    object-fit: cover;
   }
-  .chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    border: 1px solid transparent;
-    background: none;
-    border-radius: 999px;
-    padding: 2px 9px 2px 6px;
-    font-size: 12.5px;
-    color: var(--ink-2);
-    transition: opacity 0.2s, background 0.15s;
+  .moment b,
+  .moment span,
+  .moment small {
+    display: block;
+    line-height: 1.4;
   }
-  .chip:hover {
-    background: var(--bg-muted);
-    color: var(--ink);
-  }
-  .chip.dim {
-    opacity: 0.4;
+  .moment small {
+    margin-top: 5px;
+    font-size: 0.7rem;
+    color: var(--ink-3);
   }
 </style>

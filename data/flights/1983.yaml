@@ -14,11 +14,12 @@
   launch: '1983-04-20T13:10:54Z'
   landing: '1983-04-22T13:28:42Z'
   launch_nation: RU
-  destination: salyut-mir
+  destination: free-flying
   sector: government
   crew_up: [gennady-strekalov, aleksandr-serebrov, vladimir-titov]
   crew_down: [gennady-strekalov, aleksandr-serebrov, vladimir-titov]
   wiki: https://en.wikipedia.org/wiki/Soyuz_T-8
+  note: Failed to dock with Salyut 7.
 - id: sts-7
   name: STS-7
   launch: '1983-06-18T11:33:00Z'

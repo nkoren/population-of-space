@@ -42,9 +42,9 @@ Semantics that matter:
 - `sector` describes who operated the flight, not who paid. Crew Dragon flying a NASA crew
   rotation is `government`; Inspiration4, Axiom, Polaris and New Shepard are
   `commercial`.
-- `destination` is where the flight was headed: a Crew Dragon or Soyuz to the ISS is `iss`
+- `destination` is where the flight went: a Crew Dragon or Soyuz to the ISS is `iss`
   even if it also spent time free-flying. Use `free-flying` for orbital flights that did not
-  dock to a station, `suborbital` for flights that crossed the 100 km Kármán line without reaching orbit. Flights that peak below 100 km (Virgin Galactic) are not spaceflights for this dataset and are not recorded.
+  dock to a station, including those that tried and failed (Soyuz 33), `suborbital` for flights that crossed the 100 km Kármán line without reaching orbit. Flights that peak below 100 km (Virgin Galactic, the aborted Soyuz MS-10) are not spaceflights for this dataset and are not recorded.
 - Flights go in the file for the year they launched, in launch order.
 
 ## Person record
@@ -74,6 +74,10 @@ already in space, nobody lands who was not up, everyone who went up has come dow
 flight they are on has `landing: null`. Also that each flight file is in launch order and
 contains only its own year.
 
+It also checks what the pages keep outside `data/`: every flight a story's curated moments refer to
+must exist (and be in launch order), and it warns about a nation that has flown but has no flag or no
+place on the map.
+
 ## Adding new missions (the recipe)
 
 This is designed to be done by a person or by an AI assistant with web access. See
@@ -89,14 +93,26 @@ This is designed to be done by a person or by an AI assistant with web access. S
    - if a crew member came home on a different vehicle, put them in that vehicle's `crew_down`
      (and, if they went up earlier, they are already in space, so not in this flight's `crew_up`).
 4. Run `npm run validate` and fix whatever it reports.
-5. Optionally `npm run dev` and eyeball the Missions page and the last years of the explorer.
+5. If a flight is a notable first for women, a nation or an age group, add it to that story's moments
+   in `src/lib/data/women.ts`, `nations.ts` or `generations.ts`.
+6. Optionally `npm run dev` and eyeball the last years of the explorer, in the Missions view and Over
+   time.
 
 Times: use UTC as printed in the infobox. If only a date is known, use `T00:00:00Z` and say so
 in `note`.
 
 ## Nations and destinations
 
-Add a nation to `nations.yaml` when someone with a new citizenship flies. Keep ISO codes.
+Add a nation to `nations.yaml` when someone with a new citizenship flies. Keep ISO codes. Then, so
+that it is drawn like the others:
+
+1. Put its flag in `public/img/flags/<code>.svg` (lowercase code) and run `scripts/build-images.mjs`.
+2. Add it to `NATIONS` in `scripts/build-land.mjs`, with its numeric ISO code and the point its people
+   gather at on the map, and run that script.
+
+Both scripts say at the top which packages to install for them first. Until this is done the site
+still works, but the flag is blank in places and the nation's people are missing from the map.
+
 Destinations are a closed list; a new station or the Moon returning as a destination means
 adding an entry to `destinations.yaml` and, optionally, a colour in
 `src/lib/data/dimensions.ts`.

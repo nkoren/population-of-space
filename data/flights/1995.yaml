@@ -4,11 +4,12 @@
   launch: '1995-02-03T05:22:00Z'
   landing: '1995-02-11T11:50:00Z'
   launch_nation: US
-  destination: salyut-mir
+  destination: free-flying
   sector: government
-  crew_up: [jim-wetherbee, bernard-a-harris-jr, michael-foale, james-s-voss, vladimir-titov, eileen-collins]
-  crew_down: [jim-wetherbee, bernard-a-harris-jr, michael-foale, james-s-voss, vladimir-titov, eileen-collins]
+  crew_up: [jim-wetherbee, bernard-a-harris-jr, michael-foale, janice-e-voss, vladimir-titov, eileen-collins]
+  crew_down: [jim-wetherbee, bernard-a-harris-jr, michael-foale, janice-e-voss, vladimir-titov, eileen-collins]
   wiki: https://en.wikipedia.org/wiki/STS-63
+  note: Approached Mir and flew around it, but did not dock.
 - id: sts-67
   name: STS-67
   launch: '1995-03-02T06:38:00Z'
