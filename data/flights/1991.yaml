@@ -46,8 +46,8 @@
   launch_nation: US
   destination: free-flying
   sector: government
-  crew_up: [dale-gardner, john-e-blaha, james-c-adamson, g-david-low, michael-a-baker]
-  crew_down: [dale-gardner, john-e-blaha, james-c-adamson, g-david-low, michael-a-baker]
+  crew_up: [shannon-lucid, john-e-blaha, james-c-adamson, g-david-low, michael-a-baker]
+  crew_down: [shannon-lucid, john-e-blaha, james-c-adamson, g-david-low, michael-a-baker]
   wiki: https://en.wikipedia.org/wiki/STS-43
 - id: sts-48
   name: STS-48
@@ -76,6 +76,6 @@
   launch_nation: US
   destination: free-flying
   sector: government
-  crew_up: [story-musgrave, jake-garn, terence-t-henricks, james-s-voss, mario-runco-jr, thomas-j-hennen]
-  crew_down: [story-musgrave, jake-garn, terence-t-henricks, james-s-voss, mario-runco-jr, thomas-j-hennen]
+  crew_up: [story-musgrave, frederick-d-gregory, terence-t-henricks, james-s-voss, mario-runco-jr, thomas-j-hennen]
+  crew_down: [story-musgrave, frederick-d-gregory, terence-t-henricks, james-s-voss, mario-runco-jr, thomas-j-hennen]
   wiki: https://en.wikipedia.org/wiki/STS-44

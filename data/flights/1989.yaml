@@ -26,8 +26,8 @@
   launch_nation: US
   destination: free-flying
   sector: government
-  crew_up: [frederick-hauck, david-leestma, richard-n-richards, james-c-adamson, mark-n-brown]
-  crew_down: [frederick-hauck, david-leestma, richard-n-richards, james-c-adamson, mark-n-brown]
+  crew_up: [brewster-h-shaw, david-leestma, richard-n-richards, james-c-adamson, mark-n-brown]
+  crew_down: [brewster-h-shaw, david-leestma, richard-n-richards, james-c-adamson, mark-n-brown]
   wiki: https://en.wikipedia.org/wiki/STS-28
 - id: soyuz-tm-8
   name: Soyuz TM-8

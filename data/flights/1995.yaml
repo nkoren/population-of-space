@@ -6,8 +6,8 @@
   launch_nation: US
   destination: salyut-mir
   sector: government
-  crew_up: [jim-wetherbee, bernard-a-harris-jr, michael-foale, james-s-voss, vladimir-titov, eileen-collins]
-  crew_down: [jim-wetherbee, bernard-a-harris-jr, michael-foale, james-s-voss, vladimir-titov, eileen-collins]
+  crew_up: [jim-wetherbee, bernard-a-harris-jr, michael-foale, janice-e-voss, vladimir-titov, eileen-collins]
+  crew_down: [jim-wetherbee, bernard-a-harris-jr, michael-foale, janice-e-voss, vladimir-titov, eileen-collins]
   wiki: https://en.wikipedia.org/wiki/STS-63
 - id: sts-67
   name: STS-67

@@ -46,6 +46,6 @@
   launch_nation: US
   destination: free-flying
   sector: government
-  crew_up: [robert-l-gibson, michael-coats, jerry-l-ross, guy-gardner, william-shepherd]
-  crew_down: [robert-l-gibson, michael-coats, jerry-l-ross, guy-gardner, william-shepherd]
+  crew_up: [robert-l-gibson, mike-mullane, jerry-l-ross, guy-gardner, william-shepherd]
+  crew_down: [robert-l-gibson, mike-mullane, jerry-l-ross, guy-gardner, william-shepherd]
   wiki: https://en.wikipedia.org/wiki/STS-27

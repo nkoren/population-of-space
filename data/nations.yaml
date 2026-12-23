@@ -30,6 +30,8 @@
 - code: CZ
   name: Czechia
   note: Includes Czechoslovakia.
+- code: DK
+  name: Denmark
 - code: EG
   name: Egypt
 - code: FR
@@ -53,6 +55,8 @@
   name: Japan
 - code: KZ
   name: Kazakhstan
+- code: KG
+  name: Kyrgyzstan
 - code: MY
   name: Malaysia
 - code: MT

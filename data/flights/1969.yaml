@@ -7,7 +7,7 @@
   destination: free-flying
   sector: government
   crew_up: [vladimir-shatalov]
-  crew_down: [vladimir-shatalov, aleksei-yeliseyev, boris-volynov]
+  crew_down: [vladimir-shatalov, aleksei-yeliseyev, yevgeny-khrunov]
   wiki: https://en.wikipedia.org/wiki/Soyuz_4
 - id: soyuz-5
   name: Soyuz 5
@@ -17,7 +17,7 @@
   destination: free-flying
   sector: government
   crew_up: [aleksei-yeliseyev, boris-volynov, yevgeny-khrunov]
-  crew_down: [yevgeny-khrunov]
+  crew_down: [boris-volynov]
   wiki: https://en.wikipedia.org/wiki/Soyuz_5
 - id: apollo-9
   name: Apollo 9
@@ -34,7 +34,7 @@
   launch: '1969-05-18T16:49:00Z'
   landing: '1969-05-26T16:52:23Z'
   launch_nation: US
-  destination: free-flying
+  destination: moon
   sector: government
   crew_up: [thomas-p-stafford, john-young, gene-cernan]
   crew_down: [john-young, thomas-p-stafford, gene-cernan]
