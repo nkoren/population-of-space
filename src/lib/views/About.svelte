@@ -40,7 +40,7 @@
     <ul>
       <li>Birth dates are missing for some commercial suborbital passengers, so they appear as “Unknown age”. Where only a birth year or month is published, ages are counted from the middle of it.</li>
       <li>Launch and landing times are in UTC and are only as precise as the sources; a few early flights are recorded to the minute rather than the second.</li>
-      <li>Destination is a property of the flight, not the moment: an Apollo lunar crew is “Moon” from launch to splashdown.</li>
+      <li>Destination is a property of the flight, not the moment: an Apollo lunar crew is “Moon” from launch to splashdown. Flights that set out for a station but failed to dock are counted as free-flying.</li>
     </ul>
 
     <h2>Extending the data</h2>

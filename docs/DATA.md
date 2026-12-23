@@ -42,9 +42,9 @@ Semantics that matter:
 - `sector` describes who operated the flight, not who paid. Crew Dragon flying a NASA crew
   rotation is `government`; Inspiration4, Axiom, Polaris and New Shepard are
   `commercial`.
-- `destination` is where the flight was headed: a Crew Dragon or Soyuz to the ISS is `iss`
+- `destination` is where the flight went: a Crew Dragon or Soyuz to the ISS is `iss`
   even if it also spent time free-flying. Use `free-flying` for orbital flights that did not
-  dock to a station, `suborbital` for flights that crossed the 100 km Kármán line without reaching orbit. Flights that peak below 100 km (Virgin Galactic, the aborted Soyuz MS-10) are not spaceflights for this dataset and are not recorded.
+  dock to a station, including those that tried and failed (Soyuz 33), `suborbital` for flights that crossed the 100 km Kármán line without reaching orbit. Flights that peak below 100 km (Virgin Galactic, the aborted Soyuz MS-10) are not spaceflights for this dataset and are not recorded.
 - Flights go in the file for the year they launched, in launch order.
 
 ## Person record
