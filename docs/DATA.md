@@ -44,7 +44,7 @@ Semantics that matter:
   `commercial`.
 - `destination` is where the flight was headed: a Crew Dragon or Soyuz to the ISS is `iss`
   even if it also spent time free-flying. Use `free-flying` for orbital flights that did not
-  dock to a station, `suborbital` for flights that crossed the 100 km Kármán line without reaching orbit. Flights that peak below 100 km (Virgin Galactic) are not spaceflights for this dataset and are not recorded.
+  dock to a station, `suborbital` for flights that crossed the 100 km Kármán line without reaching orbit. Flights that peak below 100 km (Virgin Galactic, the aborted Soyuz MS-10) are not spaceflights for this dataset and are not recorded.
 - Flights go in the file for the year they launched, in launch order.
 
 ## Person record

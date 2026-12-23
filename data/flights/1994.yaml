@@ -14,11 +14,12 @@
   launch: '1994-02-03T12:10:00Z'
   landing: '1994-02-11T19:19:22Z'
   launch_nation: US
-  destination: salyut-mir
+  destination: free-flying
   sector: government
   crew_up: [charles-bolden, franklin-chang-d-c3-adaz, sergei-krikalev, kenneth-s-reightler-jr, jan-davis, ronald-m-sega]
   crew_down: [charles-bolden, franklin-chang-d-c3-adaz, sergei-krikalev, kenneth-s-reightler-jr, jan-davis, ronald-m-sega]
   wiki: https://en.wikipedia.org/wiki/STS-60
+  note: Part of the Shuttle-Mir programme, but did not go to Mir.
 - id: sts-62
   name: STS-62
   launch: '1994-03-04T13:53:01Z'

@@ -64,8 +64,8 @@ Conventions that trip people up:
 - Station crew who ride down on a different vehicle belong in that vehicle's `crew_down`.
 - `sector` is the operator: NASA crew rotations on Crew Dragon are `government`; Axiom,
   Inspiration4, Polaris, Blue Origin are `commercial`.
-- Space starts at the 100 km Kármán line. Virgin Galactic flights peak below it and are NOT
-  recorded; New Shepard flights cross it and are.
+- Space starts at the 100 km Kármán line. Virgin Galactic flights and the aborted
+  Soyuz MS-10 peak below it and are NOT recorded; New Shepard flights cross it and are.
 - Times are UTC, quoted strings, `YYYY-MM-DDTHH:MM:SSZ`.
 
 ## Code conventions

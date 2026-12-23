@@ -25,7 +25,7 @@
 
     <h2>What is counted</h2>
     <p>
-      Every crewed spaceflight since Vostok 1, and every person who has been aboard one. A person is “in space” from the launch of the vehicle that carried them up to the landing of the vehicle that brought them down, which may be a different one (crew rotations on Salyut, Mir, the ISS and Tiangong). Space begins at the 100 km Kármán line: suborbital flights that crossed it (New Shepard, SpaceShipOne, two X-15 flights) are included and can be toggled off in the explorer; flights that peaked below it, such as Virgin Galactic’s, are not counted.
+      Every crewed spaceflight since Vostok 1, and every person who has been aboard one. A person is “in space” from the launch of the vehicle that carried them up to the landing of the vehicle that brought them down, which may be a different one (crew rotations on Salyut, Mir, the ISS and Tiangong). Space begins at the 100 km Kármán line: suborbital flights that crossed it (New Shepard, SpaceShipOne, two X-15 flights) are included and can be toggled off in the explorer; flights that peaked below it, such as Virgin Galactic’s and the aborted Soyuz MS-10, are not counted.
     </p>
 
     <h2>How the numbers are computed</h2>
