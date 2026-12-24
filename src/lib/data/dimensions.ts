@@ -36,14 +36,14 @@ export const NATION_COLORS: Record<string, string> = {
   US: '#4880fe',
   UA: '#12b890',
   DE: '#7d46b7',
-  FR: '#0e92b4',
-  CA: '#c46008',
+  FR: '#45c4ee',
+  CA: '#a34a12',
   JP: '#dc5abd',
   IT: '#288951',
   CN: '#c2981e',
 };
 /** Lighter tints for nations outside the nine, used only while a filter singles them out. */
-export const PICKED_COLORS = ['#ffd27a', '#8fd3ff', '#ffb3c7', '#a7e8c9', '#d9c2ff'];
+export const PICKED_COLORS = ['#ffd27a', '#c8f56a', '#ffb3c7', '#a7e8c9', '#d9c2ff'];
 
 const FIXED: Record<string, string> = {
   ...NATION_COLORS,
@@ -52,10 +52,10 @@ const FIXED: Record<string, string> = {
   iss: '#4880fe',
   'salyut-mir': '#f2435b',
   tiangong: '#c2981e',
-  skylab: '#dc5abd',
-  moon: '#b0732c',
+  skylab: '#ff9be0',
+  moon: '#e4e7ef',
   'free-flying': '#12b890',
-  suborbital: '#8052cc',
+  suborbital: '#8a35b8',
   government: '#4880fe',
   commercial: '#d9692f',
   rookie: '#12b890',
@@ -78,16 +78,18 @@ const AGE_LABELS: Record<string, string> = {
   '60-plus': '60 and over',
   [UNKNOWN]: 'Unknown age',
 };
-// One hue from dark (youngest) to light (oldest): the order reads without the key.
+// Hue and lightness both climb with age, from dark plum (youngest) to pale cream (oldest): neighbours
+// are easy to tell apart, and the order still reads without the key or without colour vision.
 const AGE_COLORS: Record<string, string> = {
-  'under-30': '#9e4502',
-  '30s': '#d05f00',
-  '40s': '#f18d2a',
-  '50s': '#fcc369',
-  '60-plus': '#fff3da',
+  'under-30': '#a838b4',
+  '30s': '#e23b3b',
+  '40s': '#fb8b24',
+  '50s': '#fdd041',
+  '60-plus': '#fffae0',
 };
 const DECADES = ['1920s', '1930s', '1940s', '1950s', '1960s', '1970s', '1980s', '1990s', '2000s'];
-const DECADE_COLORS = ['#225c62', '#217176', '#1e888a', '#279e9c', '#31b5ad', '#50cabd', '#77decc', '#a7eedc', '#d5fef0'];
+// Built the same way, around more of the wheel: nine steps of one hue are too close to tell apart as dots.
+const DECADE_COLORS = ['#a8206f', '#7f26b4', '#5e58e7', '#2f8efd', '#73b7fe', '#09dcde', '#7deb90', '#efeb35', '#fff6d2'];
 
 export function ageCohort(age: number | null): string {
   if (age === null) return UNKNOWN;
