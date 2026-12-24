@@ -35,7 +35,16 @@ public/img/          original photographs and flags, and the WebP files the page
 
 ## Extending the data
 
-See `docs/DATA.md`. Short version: append a flight to `data/flights/<year>.yaml`, add any new
-people to `data/people.yaml`, run `npm run validate`, fix what it tells you. The validator
-simulates the entire timeline so inconsistent crew lists cannot slip through. `CLAUDE.md`
-contains the same recipe phrased for an AI assistant.
+The source data is plain YAML under `data/`: one file of people, one file of flights per year, and
+small lookup tables for nations, destinations and launch sites. To add a mission:
+
+1. Append the flight to `data/flights/<year>.yaml`.
+2. Add any new people to `data/people.yaml`.
+3. Run `npm run validate` and fix what it tells you.
+
+The validator simulates the whole timeline and refuses anything inconsistent: someone launching while
+already in space, a landing without a launch, an unknown person. That makes it a task an AI assistant
+can do reliably from a Wikipedia page.
+
+`docs/DATA.md` has the schema and the step-by-step recipe; `CLAUDE.md` has the same recipe phrased for
+an AI assistant.
