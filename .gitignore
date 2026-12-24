@@ -3,3 +3,4 @@ dist/
 public/data/dataset.json
 .DS_Store
 *.log
+.wrangler/

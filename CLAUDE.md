@@ -37,8 +37,10 @@ person by person, since 1961. Think "Our World in Data" for people in orbit.
 - Source data is YAML under `data/`; `scripts/build-data.ts` validates it and writes
   `public/data/dataset.json` (gitignored, rebuilt on `npm run dev` / `npm run build`; the dev server
   also watches `data/**` and rebuilds on change, see `watchData` in `vite.config.ts`).
-- Production: `npm run build` then `npm start` (sirv serving `dist/`, SPA fallback). Railway
-  can run exactly that.
+- Production: populationofspace.com is a static-assets Worker on Cloudflare (`wrangler.jsonc`), built
+  and deployed by Cloudflare on every push to `main`. `public/_headers` and `public/.assetsignore`
+  are for it. GitHub Pages also publishes `main`, at nkoren.github.io/population-of-space. Elsewhere,
+  `npm run build` then `npm start` (sirv serving `dist/`, SPA fallback) does the same job.
 
 ## Commands
 
