@@ -22,6 +22,7 @@
   import { homeOf, land } from './land';
   import { TAU, at, axis, coast, hop, orbit, profile, smooth, sweep, swing, type Loop, type V3 } from './orbits';
   import { TOP, ease } from './run';
+  import { FASTEST } from './speed.svelte';
 
   interface Props {
     ds: Dataset;
@@ -150,6 +151,8 @@
   /** The most it has done lately, and whether it is now on its way down from that. */
   let crest = 0;
   let slowing = false;
+  /** Since when it has kept its speed while on its way down: then it isn't stopping, only playing slower. */
+  let steady = 0;
 
   const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
   const restOf = (c: Craft) => (c.landing ? c.landing.at + c.landing.shift : c.a + coast(speed));
@@ -273,7 +276,7 @@
     clock += dt;
     const now = t;
     const rate = dt ? (now - shown) / YEAR / dt : 0;
-    const leap = Math.abs(rate) > TOP * 2;
+    const leap = Math.abs(rate) > FASTEST * 2;
     // One leap is a cut, and nothing smears. One after another, they are the reader's hand on the timeline.
     const drive = leap && clock - changed > 0.1 ? 0 : clamp(rate, -TOP, TOP);
     if (now !== shown) changed = clock;
@@ -287,6 +290,8 @@
       // What the date has passed should be gone by the time it stops.
       for (const c of crafts.values()) for (const r of c.riders.values()) r.until = Math.min(r.until, clock + BRIEF);
     }
+    if (!slowing || Math.abs(drive) < pace * 0.99) steady = clock;
+    else if (clock - steady > 0.15) [slowing, crest] = [false, pace];
     if (!pace) [slowing, crest] = [false, 0];
     // A leap, unlike a run, says nothing about who was up in between.
     muster(leap ? now : Math.min(shown, now), leap ? now : Math.max(shown, now));

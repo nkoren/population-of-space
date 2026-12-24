@@ -56,9 +56,9 @@ export const swing = (speed: number) => 13 * Math.tanh(speed * 4);
 export function coast(speed: number): number {
   const v = Math.abs(speed);
   let far = 0;
-  // The last ramp of a long run: from two years a second to rest in 1.2 seconds.
-  for (let s = 0; s < 1.2; s += 0.01) {
-    const now = 2 * (1 - ease(s / 1.2));
+  // The last ramp of a long run: from four years a second to rest in 2.4 seconds.
+  for (let s = 0; s < 2.4; s += 0.01) {
+    const now = 4 * (1 - ease(s / 2.4));
     if (now <= v) far += swing(now) * 0.01;
   }
   return Math.sign(speed) * far;

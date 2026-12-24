@@ -23,7 +23,8 @@ person by person, since 1961. Think "Our World in Data" for people in orbit.
 - The globe (`src/lib/viz/Globe.svelte`) shows one date, `t`, and smears people along their orbits by how
   fast that date moves, so it takes everyone who may be shown, not only those up on the day. Views move
   their date with `Travel` (`src/lib/viz/travel.svelte.ts`): it gathers and loses speed along an S-curve
-  and never goes faster than two years a second (`TOP` in `run.ts`).
+  and never goes faster than four years a second (`TOP` in `run.ts`), except when played at 4×. Playback
+  speeds are in `speed.svelte.ts`; the reader's choice holds across pages.
 - The three stories (women, nations, generations) live in `src/lib/views/stories/` and share the
   frame `Story.svelte`. Their moments and photographs are curated in `src/lib/data/women.ts`,
   `nations.ts` and `generations.ts`; everything else on the pages is computed from the dataset. When
