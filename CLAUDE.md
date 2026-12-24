@@ -20,6 +20,10 @@ person by person, since 1961. Think "Our World in Data" for people in orbit.
 - The explorer (`src/lib/views/Explorer.svelte`) is one set of controls over seven views, listed in
   `src/lib/explorer.ts`. Lens, filters and years carry over from view to view. The old `/people` and
   `/missions` addresses open its views of the same name.
+- The globe (`src/lib/viz/Globe.svelte`) shows one date, `t`, and smears people along their orbits by how
+  fast that date moves, so it takes everyone who may be shown, not only those up on the day. Views move
+  their date with `Travel` (`src/lib/viz/travel.svelte.ts`): it gathers and loses speed along an S-curve
+  and never goes faster than two years a second (`TOP` in `run.ts`).
 - The three stories (women, nations, generations) live in `src/lib/views/stories/` and share the
   frame `Story.svelte`. Their moments and photographs are curated in `src/lib/data/women.ts`,
   `nations.ts` and `generations.ts`; everything else on the pages is computed from the dataset. When
@@ -66,6 +70,8 @@ Conventions that trip people up:
   Inspiration4, Polaris, Blue Origin are `commercial`.
 - Space starts at the 100 km Kármán line. Virgin Galactic flights and the aborted
   Soyuz MS-10 peak below it and are NOT recorded; New Shepard flights cross it and are.
+- An orbital flight that didn't go to a station needs its `inclination`; a suborbital one needs a
+  `launch_site`. The globe draws both.
 - Times are UTC, quoted strings, `YYYY-MM-DDTHH:MM:SSZ`.
 
 ## Code conventions

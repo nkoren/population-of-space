@@ -100,7 +100,10 @@
     if (view === 'ages' && mean) p.mean = '1';
     if (view === 'compare' && split !== 'time') p.split = split;
     if (table && ['time', 'people', 'missions'].includes(view)) p.table = '1';
-    untrack(() => router.replaceQuery(p));
+    // While the date runs, the address waits for it to settle: browsers refuse a page that rewrites it on every frame.
+    if (view !== 'orbit') return untrack(() => router.replaceQuery(p));
+    const id = setTimeout(() => router.replaceQuery(p), 200);
+    return () => clearTimeout(id);
   });
 
   // ---------------------------------------------------------------- the selection
@@ -385,7 +388,7 @@
 
   <p class="foot">
     {#if story}<a href={router.href(story.route)}>{story.title}</a> tells the story behind this breakdown.{/if}
-    {view === 'time' ? m.hint : 'Years are launch years.'}
+    {view === 'time' ? m.hint : view === 'orbit' ? 'Each orbit round the Earth has its real tilt. Distances are not to scale.' : 'Years are launch years.'}
     {lens.hint}
     Data through {fmtDate(new Date(ds.dataEnd))}. Photograph: {PHOTOS.find((p) => p.id === view)?.credit}.
   </p>

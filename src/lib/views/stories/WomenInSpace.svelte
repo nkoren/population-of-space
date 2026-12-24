@@ -47,7 +47,7 @@
   {/snippet}
   {#snippet machine(onera: (id: string) => void)}
     <TimeMachine {ds} {lens} moments={WOMEN_IN_SPACE_MOMENTS} {onera}>
-      {#snippet scene(now: Scene)}<Globe {ds} aboard={now.aboard} {lens} />{/snippet}
+      {#snippet scene(now: Scene)}<Globe {ds} stays={ds.stays} t={now.t} {lens} />{/snippet}
       {#snippet readout(now: Scene)}
         {@const f = now.aboard.filter((s) => s.person.sex === 'F')}
         <p class="counts"><b style:--c={F.color}>{f.length}</b> {f.length === 1 ? 'woman' : 'women'} <b style:--c={M.color}>{now.aboard.length - f.length}</b> {now.aboard.length - f.length === 1 ? 'man' : 'men'}</p>
@@ -77,6 +77,7 @@
   {/snippet}
   {#snippet notes()}
     Occupancy clocks and strips count orbital and lunar flights, not suborbital ones. The shortest are drawn at a minimum
-    width. Sex is as recorded in the dataset; nationality is primary citizenship. Orbits on the globe are schematic.
+    width. Sex is as recorded in the dataset; nationality is primary citizenship. On the globe, each orbit round the
+    Earth has its real tilt, and suborbital flights rise from their launch sites. Distances are not to scale.
   {/snippet}
 </Story>

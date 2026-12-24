@@ -77,7 +77,7 @@
   {/snippet}
   {#snippet machine(onera: (id: string) => void)}
     <TimeMachine {ds} {lens} moments={NATION_MOMENTS} {onera}>
-      {#snippet scene(now: Scene)}<Globe {ds} aboard={now.aboard} {lens} flags flown={flown(now.t)} face={now.moment?.nation ?? null} />{/snippet}
+      {#snippet scene(now: Scene)}<Globe {ds} stays={ds.stays} t={now.t} {lens} flags flown={flown(now.t)} face={now.moment?.nation ?? null} />{/snippet}
       {#snippet readout(now: Scene)}
         {@const n = tally(now.aboard)}
         <p class="counts"><b>{n.length}</b> {n.length === 1 ? 'nation' : 'nations'} <b>{now.aboard.length}</b> {now.aboard.length === 1 ? 'person' : 'people'}</p>
@@ -113,7 +113,8 @@
   {#snippet notes()}
     Nationality is primary citizenship. Soviet cosmonauts are listed under the successor state the dataset gives them:
     Russia, Ukraine or Belarus. Occupancy clocks and strips count orbital and lunar flights, not suborbital ones. The
-    shortest are drawn at a minimum width. Orbits on the globe are schematic.
+    shortest are drawn at a minimum width. On the globe, each orbit round the Earth has its real tilt, and suborbital
+    flights rise from their launch sites. Distances are not to scale.
   {/snippet}
 </Story>
 

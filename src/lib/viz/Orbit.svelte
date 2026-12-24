@@ -9,6 +9,7 @@
   import Deck from './Deck.svelte';
   import Flag from './Flag.svelte';
   import Globe from './Globe.svelte';
+  import { Travel } from './travel.svelte';
 
   interface Props {
     ds: Dataset;
@@ -31,56 +32,44 @@
     const by = new Map<string, { name: string; crew: Stay[] }>();
     for (const s of aboard) {
       const place = ds.destById.get(s.up.destination);
-      const station = ['iss', 'tiangong', 'salyut-mir', 'skylab'].includes(s.up.destination);
-      const key = station ? s.up.destination : s.up.id;
-      (by.get(key) ?? by.set(key, { name: station ? (place?.name ?? key) : s.up.name, crew: [] }).get(key)!).crew.push(s);
+      // Only stations have an orbit of their own in the data.
+      const craft = place?.inclination === undefined ? s.up : place;
+      (by.get(craft.id) ?? by.set(craft.id, { name: craft.name, crew: [] }).get(craft.id)!).crew.push(s);
     }
     for (const c of by.values()) c.crew.sort((a, b) => lens.rank(lens.key(a)) - lens.rank(lens.key(b)) || a.start - b.start);
     return [...by.values()].sort((a, b) => b.crew.length - a.crew.length);
   });
 
-  let playing = $state(false);
-  let raf = 0;
-  function stop() {
-    playing = false;
-    cancelAnimationFrame(raf);
-  }
+  const clock = new Travel(
+    () => at,
+    (v) => (t = v),
+  );
+  $effect(() => () => clock.stop());
   function play() {
-    if (playing) return stop();
-    if (at >= to - DAY) t = from;
-    playing = true;
+    if (clock.playing) return clock.pause();
+    if (at >= to - DAY) clock.set(from);
     // The whole span takes under a minute, whatever its length.
-    const pace = Math.max(0.12, Math.min(1.4, (to - from) / YEAR / 45)) * YEAR;
-    let last = performance.now();
-    const tick = (ms: number) => {
-      if (!playing) return;
-      t = Math.min(to, at + (Math.max(0, ms - last) / 1000) * pace);
-      last = ms;
-      if (t >= to) stop();
-      else raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
+    clock.to(to, { top: Math.max(0.12, Math.min(1.4, (to - from) / YEAR / 45)), play: true });
   }
-  $effect(() => () => cancelAnimationFrame(raf));
   const iso = (v: number) => new Date(v).toISOString().slice(0, 10);
   /** To the next launch or landing. */
   const events = $derived([...new Set(stays.flatMap((s) => (s.ongoing ? [s.start] : [s.start, s.end])))].filter((v) => v >= from && v <= to).sort((a, b) => a - b));
   function step(d: 1 | -1) {
-    stop();
-    const next = d > 0 ? events.find((v) => v > at + 1) : events.filter((v) => v < at - 1).pop();
-    t = next ?? (d > 0 ? to : from);
+    // Pressed again on the way, it goes on from where the last press was heading.
+    const now = clock.moving && !clock.playing ? clock.goal : at;
+    clock.to((d > 0 ? events.find((v) => v > now + 1) : events.filter((v) => v < now - 1).pop()) ?? (d > 0 ? to : from));
   }
 </script>
 
 <div class="orbit" style:--tall={height ? `${height}px` : null}>
   <div class="view">
-    <Globe {ds} {aboard} {lens} {highlight} flags={lens.id === 'nationality'} />
+    <Globe {ds} {stays} t={at} {lens} {highlight} flags={lens.id === 'nationality'} />
     <div class="readout">
       <div class="date">{fmtDate(new Date(at))}</div>
-      <p><b>{aboard.length}</b> {aboard.length === 1 ? 'person' : 'people'} in space</p>
+      <p class:fast={clock.fast}><b>{aboard.length}</b> {aboard.length === 1 ? 'person' : 'people'} in space</p>
     </div>
   </div>
-  <div class="aboard" role="region" aria-label="In space on this date">
+  <div class="aboard" class:fast={clock.fast} role="region" aria-label="In space on this date">
     {#each crafts as c (c.name)}
       <h3>{c.name} <span>{c.crew.length}</span></h3>
       <ul>
@@ -100,8 +89,8 @@
   </div>
   <div class="console">
     <div class="bar">
-      <button class="play" onclick={play} aria-label={playing ? 'Pause' : 'Play from this date'}>
-        <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d={playing ? 'M2 1h3.5v12H2zM8.5 1H12v12H8.5z' : 'M2.5 1l10 6-10 6z'} fill="currentColor" /></svg>
+      <button class="play" onclick={play} aria-label={clock.playing ? 'Pause' : 'Play from this date'}>
+        <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d={clock.playing ? 'M2 1h3.5v12H2zM8.5 1H12v12H8.5z' : 'M2.5 1l10 6-10 6z'} fill="currentColor" /></svg>
       </button>
       <button class="btn step" onclick={() => step(-1)} aria-label="Previous launch or landing">
         <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M9 2 4 7l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
@@ -109,9 +98,9 @@
       <button class="btn step" onclick={() => step(1)} aria-label="Next launch or landing">
         <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="m5 2 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
       </button>
-      <input type="date" aria-label="Go to a date" min={iso(Math.max(T0, from))} max={iso(to)} value={iso(at)} onchange={(e) => (stop(), e.currentTarget.value && (t = Math.max(from, Math.min(to, Date.parse(`${e.currentTarget.value}T12:00:00Z`)))))} />
+      <input type="date" aria-label="Go to a date" min={iso(Math.max(T0, from))} max={iso(to)} value={iso(at)} onchange={(e) => e.currentTarget.value && clock.set(Math.max(from, Math.min(to, Date.parse(`${e.currentTarget.value}T12:00:00Z`))))} />
     </div>
-    <Deck {lens} {stays} t={at} {from} {to} {marks} {highlight} height={96} onplay={play} onseek={(v) => (stop(), (t = v))} />
+    <Deck {lens} {stays} t={at} {from} {to} {marks} {highlight} height={96} onplay={play} onseek={(v) => clock.set(v)} />
   </div>
 </div>
 
@@ -147,6 +136,13 @@
     font-weight: 400;
     font-size: 1.7rem;
     color: var(--ink);
+  }
+  .readout p,
+  .aboard {
+    transition: opacity 0.25s;
+  }
+  .fast {
+    opacity: 0;
   }
   .aboard {
     grid-row: 1 / span 2;

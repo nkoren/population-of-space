@@ -112,7 +112,7 @@
       <a class="btn primary large" href={router.href('explore')}>Open the explorer <span aria-hidden="true">→</span></a>
     </div>
     <div class="sky">
-      <div class="globe"><Globe {ds} aboard={up} {lens} flags={by === 'nationality'} highlight={lit} centred size={1.08} /></div>
+      <div class="globe"><Globe {ds} stays={up} t={data.dataEnd} {lens} flags={by === 'nationality'} highlight={lit} centred size={1.08} /></div>
       <div class="under">
         {@render lenses()}
         <Key {lens} {counts} bind:highlight={lit} onpick={(k) => router.go('explore', { view: 'orbit', by, f: `${by}.${k}` })} label="In space now. Select one to open it in the explorer." />

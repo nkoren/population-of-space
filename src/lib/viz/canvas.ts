@@ -1,9 +1,9 @@
 // Canvas plumbing shared by the figures.
-/** Sizes the canvas to its box at the screen's pixel density and clears it. */
-export function prepare(canvas: HTMLCanvasElement | undefined, w: number, h: number): CanvasRenderingContext2D | null {
+export const density = () => Math.min(2, window.devicePixelRatio || 1);
+/** Sizes the canvas to its box at the screen's pixel density, or another, and clears it. */
+export function prepare(canvas: HTMLCanvasElement | undefined, w: number, h: number, dpr = density()): CanvasRenderingContext2D | null {
   const ctx = canvas?.getContext('2d');
   if (!canvas || !ctx || !w || !h) return null;
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
   const [W, H] = [Math.round(w * dpr), Math.round(h * dpr)];
   if (canvas.width !== W || canvas.height !== H) [canvas.width, canvas.height] = [W, H];
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
