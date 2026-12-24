@@ -5,6 +5,7 @@
   landing: '1969-01-17T06:50:47Z'
   launch_nation: RU
   destination: free-flying
+  inclination: 51.7
   sector: government
   crew_up: [vladimir-shatalov]
   crew_down: [vladimir-shatalov, aleksei-yeliseyev, yevgeny-khrunov]
@@ -15,6 +16,7 @@
   landing: '1969-01-18T07:59:12Z'
   launch_nation: RU
   destination: free-flying
+  inclination: 51.7
   sector: government
   crew_up: [aleksei-yeliseyev, boris-volynov, yevgeny-khrunov]
   crew_down: [boris-volynov]
@@ -25,6 +27,7 @@
   landing: '1969-03-13T17:00:54Z'
   launch_nation: US
   destination: free-flying
+  inclination: 32.6
   sector: government
   crew_up: [james-mcdivitt, david-scott, rusty-schweickart]
   crew_down: [james-mcdivitt, david-scott, rusty-schweickart]
@@ -55,6 +58,7 @@
   landing: '1969-10-16T09:52:47Z'
   launch_nation: RU
   destination: free-flying
+  inclination: 51.7
   sector: government
   crew_up: [valery-kubasov, georgy-shonin]
   crew_down: [valery-kubasov, georgy-shonin]
@@ -65,6 +69,7 @@
   landing: '1969-10-17T09:25:05Z'
   launch_nation: RU
   destination: free-flying
+  inclination: 51.7
   sector: government
   crew_up: [vladislav-volkov, anatoly-filipchenko, viktor-gorbatko]
   crew_down: [vladislav-volkov, anatoly-filipchenko, viktor-gorbatko]
@@ -75,6 +80,7 @@
   landing: '1969-10-18T09:09:58Z'
   launch_nation: RU
   destination: free-flying
+  inclination: 51.7
   sector: government
   crew_up: [vladimir-shatalov, aleksei-yeliseyev]
   crew_down: [vladimir-shatalov, aleksei-yeliseyev]

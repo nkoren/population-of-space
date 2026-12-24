@@ -25,6 +25,7 @@
   landing: '2016-11-18T05:59:00Z'
   launch_nation: CN
   destination: tiangong
+  inclination: 42.8
   sector: government
   crew_up: [jing-haipeng, chen-dong]
   crew_down: [jing-haipeng, chen-dong]

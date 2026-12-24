@@ -5,6 +5,7 @@
   landing: '1989-03-18T14:35:50Z'
   launch_nation: US
   destination: free-flying
+  inclination: 28.5
   sector: government
   crew_up: [michael-coats, james-buchli, john-e-blaha, robert-c-springer, james-p-bagian]
   crew_down: [michael-coats, james-buchli, john-e-blaha, robert-c-springer, james-p-bagian]
@@ -15,6 +16,7 @@
   landing: '1989-05-08T19:43:26Z'
   launch_nation: US
   destination: free-flying
+  inclination: 28.9
   sector: government
   crew_up: [norman-thagard, david-m-walker, ronald-j-grabe, mary-l-cleave, mark-c-lee]
   crew_down: [norman-thagard, david-m-walker, ronald-j-grabe, mary-l-cleave, mark-c-lee]
@@ -25,6 +27,7 @@
   landing: '1989-08-13T13:37:08Z'
   launch_nation: US
   destination: free-flying
+  inclination: 57.0
   sector: government
   crew_up: [brewster-h-shaw, david-leestma, richard-n-richards, james-c-adamson, mark-n-brown]
   crew_down: [brewster-h-shaw, david-leestma, richard-n-richards, james-c-adamson, mark-n-brown]
@@ -45,6 +48,7 @@
   landing: '1989-10-23T16:33:01Z'
   launch_nation: US
   destination: free-flying
+  inclination: 34.3
   sector: government
   crew_up: [donald-e-williams, shannon-lucid, franklin-chang-d-c3-adaz, michael-j-mcculley, ellen-s-baker]
   crew_down: [donald-e-williams, shannon-lucid, franklin-chang-d-c3-adaz, michael-j-mcculley, ellen-s-baker]
@@ -55,6 +59,7 @@
   landing: '1989-11-28T00:30:18Z'
   launch_nation: US
   destination: free-flying
+  inclination: 28.5
   sector: government
   crew_up: [story-musgrave, frederick-d-gregory, john-e-blaha, sonny-carter, kathryn-c-thornton]
   crew_down: [story-musgrave, frederick-d-gregory, john-e-blaha, sonny-carter, kathryn-c-thornton]

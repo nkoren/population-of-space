@@ -5,6 +5,7 @@
   landing: '1964-10-13T07:47:04Z'
   launch_nation: RU
   destination: free-flying
+  inclination: 64.9
   sector: government
   crew_up: [vladimir-komarov, konstantin-feoktistov, boris-yegorov]
   crew_down: [vladimir-komarov, konstantin-feoktistov, boris-yegorov]

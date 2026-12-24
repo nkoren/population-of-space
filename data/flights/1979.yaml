@@ -15,6 +15,7 @@
   landing: '1979-04-12T16:35:40Z'
   launch_nation: RU
   destination: free-flying
+  inclination: 51.6
   sector: government
   crew_up: [nikolai-rukavishnikov, georgi-ivanov]
   crew_down: [nikolai-rukavishnikov, georgi-ivanov]

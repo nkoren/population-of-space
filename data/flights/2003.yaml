@@ -5,6 +5,7 @@
   landing: '2003-02-01T13:59:00Z'
   launch_nation: US
   destination: free-flying
+  inclination: 39.0
   sector: government
   crew_up: [rick-husband, william-c-mccool, david-m-brown, kalpana-chawla, michael-p-anderson, laurel-clark, ilan-ramon]
   crew_down: [rick-husband, william-c-mccool, david-m-brown, kalpana-chawla, michael-p-anderson, laurel-clark, ilan-ramon]
@@ -25,6 +26,7 @@
   landing: '2003-10-15T22:22:48Z'
   launch_nation: CN
   destination: free-flying
+  inclination: 42.4
   sector: government
   crew_up: [yang-liwei]
   crew_down: [yang-liwei]

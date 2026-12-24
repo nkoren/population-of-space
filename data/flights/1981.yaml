@@ -25,6 +25,7 @@
   landing: '1981-04-14T18:20:57Z'
   launch_nation: US
   destination: free-flying
+  inclination: 40.3
   sector: government
   crew_up: [john-young, robert-crippen]
   crew_down: [john-young, robert-crippen]
@@ -45,6 +46,7 @@
   landing: '1981-11-14T21:23:11Z'
   launch_nation: US
   destination: free-flying
+  inclination: 38.0
   sector: government
   crew_up: [joe-engle, richard-h-truly]
   crew_down: [joe-engle, richard-h-truly]

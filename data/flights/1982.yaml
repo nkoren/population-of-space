@@ -5,6 +5,7 @@
   landing: '1982-03-30T16:04:46Z'
   launch_nation: US
   destination: free-flying
+  inclination: 38.0
   sector: government
   crew_up: [jack-r-lousma, c-gordon-fullerton]
   crew_down: [jack-r-lousma, c-gordon-fullerton]
@@ -35,6 +36,7 @@
   landing: '1982-07-04T16:09:31Z'
   launch_nation: US
   destination: free-flying
+  inclination: 28.5
   sector: government
   crew_up: [ken-mattingly, henry-hartsfield]
   crew_down: [ken-mattingly, henry-hartsfield]
@@ -55,6 +57,7 @@
   landing: '1982-11-16T14:33:26Z'
   launch_nation: US
   destination: free-flying
+  inclination: 28.5
   sector: government
   crew_up: [vance-d-brand, robert-f-overmyer, joseph-p-allen, william-b-lenoir]
   crew_down: [vance-d-brand, robert-f-overmyer, joseph-p-allen, william-b-lenoir]

@@ -41,16 +41,17 @@
       <li>Birth dates are missing for some commercial suborbital passengers, so they appear as “Unknown age”. Where only a birth year or month is published, ages are counted from the middle of it.</li>
       <li>Launch and landing times are in UTC and are only as precise as the sources; a few early flights are recorded to the minute rather than the second.</li>
       <li>Destination is a property of the flight, not the moment: an Apollo lunar crew is “Moon” from launch to splashdown. Flights that set out for a station but failed to dock are counted as free-flying.</li>
+      <li>On the globe, each orbit round the Earth has its real tilt to the equator, and suborbital flights rise from their launch sites. Everything else about the orbits is schematic: how far out they are, where they cross the equator, and the paths round the Moon. Most Space Shuttle flights recorded at 28.5° rest on NASA’s account of the usual orbit from Florida, not on a figure for each flight.</li>
     </ul>
 
     <h2>Extending the data</h2>
     <p>
-      The source data lives as plain YAML files in the project repository: one file of people, one file of flights per year, and small lookup tables for nations and destinations. Adding a mission means appending a record, adding any new people, and running the validator, which simulates the whole timeline and refuses anything inconsistent (someone launching while already in space, a landing without a launch, an unknown person). That makes it a task an AI assistant can do reliably from a Wikipedia page. See <code>docs/DATA.md</code> in the repository for the schema and the step-by-step recipe.
+      The source data lives as plain YAML files in the project repository: one file of people, one file of flights per year, and small lookup tables for nations, destinations and launch sites. Adding a mission means appending a record, adding any new people, and running the validator, which simulates the whole timeline and refuses anything inconsistent (someone launching while already in space, a landing without a launch, an unknown person). That makes it a task an AI assistant can do reliably from a Wikipedia page. See <code>docs/DATA.md</code> in the repository for the schema and the step-by-step recipe.
     </p>
 
     <h2>Sources</h2>
     <p>
-      Flight and crew data are compiled primarily from Wikipedia mission articles, which are linked from the tables of <a href={router.href('explore', { view: 'missions', table: '1' })}>missions</a> and <a href={router.href('explore', { view: 'people', table: '1' })}>people</a> in the explorer.
+      Flight and crew data are compiled primarily from Wikipedia mission articles, which are linked from the tables of <a href={router.href('explore', { view: 'missions', table: '1' })}>missions</a> and <a href={router.href('explore', { view: 'people', table: '1' })}>people</a> in the explorer. The tilt of each orbit comes from NASA mission pages, Wikipedia and Spacefacts.
     </p>
     <p>
       Most photographs are from the NASA Image and Video Library (public domain) and the China Manned Space Engineering Office via Wikimedia Commons (CC BY 4.0). Every image is credited on the page it appears on. The maps are drawn from Natural Earth (public domain). Behind this page: {PHOTO.credit}.

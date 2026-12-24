@@ -37,6 +37,7 @@ export function enrich(raw: RawDataset): Dataset {
   const dataEnd = raw.stays.some((s) => !s.end) ? Math.max(builtEnd, Date.now()) : builtEnd;
   const nationByCode = new Map(raw.nations.map((n) => [n.code, n]));
   const destById = new Map(raw.destinations.map((d) => [d.id, d]));
+  const siteById = new Map(raw.launchSites.map((s) => [s.id, s]));
   const personById = new Map(raw.people.map((p) => [p.id, p]));
   const flightById = new Map(raw.flights.map((f) => [f.id, f]));
 
@@ -102,6 +103,7 @@ export function enrich(raw: RawDataset): Dataset {
     stays,
     nationByCode,
     destById,
+    siteById,
     personById,
     flightById,
     personStats,

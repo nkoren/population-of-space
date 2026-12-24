@@ -5,6 +5,7 @@
   landing: '1992-01-30T16:07:17Z'
   launch_nation: US
   destination: free-flying
+  inclination: 57.0
   sector: government
   crew_up: [norman-thagard, ulf-merbold, ronald-j-grabe, david-c-hilmers, stephen-s-oswald, william-f-readdy, roberta-bondar]
   crew_down: [norman-thagard, ulf-merbold, ronald-j-grabe, david-c-hilmers, stephen-s-oswald, william-f-readdy, roberta-bondar]
@@ -25,6 +26,7 @@
   landing: '1992-04-02T11:23:00Z'
   launch_nation: US
   destination: free-flying
+  inclination: 57.0
   sector: government
   crew_up: [byron-k-lichtenberg, kathryn-d-sullivan, david-leestma, charles-bolden, brian-duffy, michael-foale, dirk-frimout]
   crew_down: [byron-k-lichtenberg, kathryn-d-sullivan, david-leestma, charles-bolden, brian-duffy, michael-foale, dirk-frimout]
@@ -35,6 +37,7 @@
   landing: '1992-05-16T20:57:38Z'
   launch_nation: US
   destination: free-flying
+  inclination: 28.3
   sector: government
   crew_up: [daniel-brandenstein, thomas-akers, kathryn-c-thornton, pierre-j-thuot, bruce-e-melnick, richard-hieb, kevin-p-chilton]
   crew_down: [daniel-brandenstein, thomas-akers, kathryn-c-thornton, pierre-j-thuot, bruce-e-melnick, richard-hieb,
@@ -46,6 +49,7 @@
   landing: '1992-07-09T11:42:27Z'
   launch_nation: US
   destination: free-flying
+  inclination: 28.5
   sector: government
   crew_up: [bonnie-j-dunbar, richard-n-richards, ellen-s-baker, carl-j-meade, ken-bowersox, lawrence-j-delucas, eugene-h-trinh]
   crew_down: [bonnie-j-dunbar, richard-n-richards, ellen-s-baker, carl-j-meade, ken-bowersox, lawrence-j-delucas, eugene-h-trinh]
@@ -66,6 +70,7 @@
   landing: '1992-08-08T13:11:50Z'
   launch_nation: US
   destination: free-flying
+  inclination: 28.5
   sector: government
   crew_up: [loren-shriver, jeffrey-a-hoffman, franklin-chang-d-c3-adaz, marsha-ivins, andrew-m-allen, claude-nicollier, franco-malerba]
   crew_down: [loren-shriver, jeffrey-a-hoffman, franklin-chang-d-c3-adaz, marsha-ivins, andrew-m-allen, claude-nicollier,
@@ -77,6 +82,7 @@
   landing: '1992-09-20T12:53:24Z'
   launch_nation: US
   destination: free-flying
+  inclination: 57.0
   sector: government
   crew_up: [robert-l-gibson, mark-c-lee, jerome-apt, curtis-brown, jan-davis, mae-jemison, mamoru-mohri]
   crew_down: [robert-l-gibson, mark-c-lee, jerome-apt, curtis-brown, jan-davis, mae-jemison, mamoru-mohri]
@@ -87,6 +93,7 @@
   landing: '1992-11-01T14:05:52Z'
   launch_nation: US
   destination: free-flying
+  inclination: 28.5
   sector: government
   crew_up: [william-shepherd, jim-wetherbee, charles-l-veach, tamara-e-jernigan, michael-a-baker, steve-maclean]
   crew_down: [william-shepherd, jim-wetherbee, charles-l-veach, tamara-e-jernigan, michael-a-baker, steve-maclean]
@@ -97,6 +104,7 @@
   landing: '1992-12-09T20:43:17Z'
   launch_nation: US
   destination: free-flying
+  inclination: 57.0
   sector: government
   crew_up: [guion-bluford, david-m-walker, robert-d-cabana, james-s-voss, michael-r-clifford]
   crew_down: [guion-bluford, david-m-walker, robert-d-cabana, james-s-voss, michael-r-clifford]

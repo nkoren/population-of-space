@@ -14,6 +14,7 @@
   import type { Dataset, Stay } from '$lib/data/types';
   import { fmtDate } from '$lib/format';
   import Deck from './Deck.svelte';
+  import { Travel } from './travel.svelte';
 
   export interface Scene {
     t: number;
@@ -21,7 +22,7 @@
     /** The span of time on show, mid-animation included. */
     from: number;
     to: number;
-    /** The moment the reader has scrolled to, while the date is still on it. */
+    /** The moment the reader has scrolled to, once the date is on it or about to be. */
     moment: Moment | null;
   }
   interface Props {
@@ -64,19 +65,24 @@
   ];
 
   // ---- the instant on show
-  const time = new Tween(steps[0].t, { duration: 900, easing: cubicInOut });
-  const t = $derived(time.current);
+  let t = $state(steps[0].t);
+  const clock = new Travel(
+    () => t,
+    (v) => (t = v),
+  );
+  $effect(() => () => clock.stop());
   const era = $derived(eraAt(t));
-  $effect(() => onera?.(era.id));
+  // The photograph goes with the card being read, so it changes as the date sets off, not years later.
+  const pictured = $derived(eraAt(clock.playing ? t : clock.goal).id);
+  $effect(() => onera?.(pictured));
   const aboard = $derived(aboardAt(data.stays, t));
   const inOrbit = data.stays.filter(orbital);
 
   let active = $state(0);
-  let playing = $state(false);
   let whole = $state(false);
   const moment = $derived.by(() => {
     const s = steps[active];
-    return s.kind === 'moment' && Math.abs(time.target - s.t) < DAY ? s.moment : null;
+    return s.kind === 'moment' && Math.abs(clock.goal - s.t) < DAY && Math.abs(t - s.t) < 2 * YEAR ? s.moment : null;
   });
   let pills: HTMLElement;
   $effect(() => {
@@ -86,31 +92,17 @@
   });
   function go(i: number) {
     active = i;
-    stop();
-    void time.set(steps[i].t, { duration: still ? 0 : Math.min(1400, 500 + (Math.abs(steps[i].t - time.current) / YEAR) * 60) });
+    const goal = steps[i].t;
+    // From one card to the next, every year in between is shown. A jump past other cards may leave some out.
+    const [a, b] = [Math.min(t, goal) + DAY, Math.max(t, goal) - DAY];
+    clock.to(goal, { skip: steps.some((s) => s.t > a && s.t < b) });
   }
-  const seek = (v: number) => void time.set(Math.max(T0, Math.min(END, v)), { duration: 0 });
-
-  let raf = 0;
-  function stop() {
-    playing = false;
-    cancelAnimationFrame(raf);
-  }
+  const seek = (v: number) => clock.set(Math.max(T0, Math.min(END, v)));
   function play() {
-    if (playing) return stop();
-    if (time.current >= END - DAY) seek(T0);
-    playing = true;
-    let last = performance.now();
-    const tick = (ms: number) => {
-      if (!playing) return;
-      seek(time.current + ((ms - last) / 1000) * 1.4 * YEAR);
-      last = ms;
-      if (time.current >= END) stop();
-      else raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
+    if (clock.playing) return clock.pause();
+    if (t >= END - DAY) seek(T0);
+    clock.to(END, { top: 1.4, play: true });
   }
-  $effect(() => () => cancelAnimationFrame(raf));
 
   // ---- the span on show: one era, or everything
   const from = new Tween(eras[0].a, { duration: still ? 0 : 900, easing: cubicInOut });
@@ -156,14 +148,14 @@
       {@render scene(now)}
       <div class="readout">
         <div class="date">{fmtDate(new Date(t))}</div>
-        {@render readout(now)}
+        <div class="counted" class:fast={clock.fast}>{@render readout(now)}</div>
       </div>
     </div>
 
     <div class="console">
       <div class="bar">
-        <button class="play" onclick={play} aria-label={playing ? 'Pause' : 'Play from this date'}>
-          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d={playing ? 'M2 1h3.5v12H2zM8.5 1H12v12H8.5z' : 'M2.5 1l10 6-10 6z'} fill="currentColor" /></svg>
+        <button class="play" onclick={play} aria-label={clock.playing ? 'Pause' : 'Play from this date'}>
+          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d={clock.playing ? 'M2 1h3.5v12H2zM8.5 1H12v12H8.5z' : 'M2.5 1l10 6-10 6z'} fill="currentColor" /></svg>
         </button>
         <div class="eras scroll-x" bind:this={pills}>
           {#each eras as e (e.id)}
@@ -181,7 +173,6 @@
         marks={moments.map((m) => m.launch)}
         onplay={play}
         onseek={(v) => {
-          stop();
           // Stay inside the era on show, so the axis holds still under the pointer.
           seek(whole ? v : Math.max(era.a, Math.min(era.b - DAY, v)));
         }}
@@ -251,6 +242,12 @@
     font-size: clamp(1.7rem, 3.2vw, 2.8rem);
     line-height: 1.1;
     font-variant-numeric: tabular-nums;
+  }
+  .counted {
+    transition: opacity 0.25s;
+  }
+  .counted.fast {
+    opacity: 0;
   }
   .console {
     padding: 12px 16px 6px;

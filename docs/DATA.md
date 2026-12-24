@@ -6,7 +6,8 @@ source of truth; the spreadsheet they were migrated from is no longer maintained
 ```
 data/
   nations.yaml        lookup: ISO 3166-1 alpha-2 code -> name
-  destinations.yaml   lookup: where a flight went (iss, tiangong, moon, ...)
+  destinations.yaml   lookup: where a flight went (iss, tiangong, moon, ...), with each station's inclination
+  launch-sites.yaml   lookup: where suborbital flights set off from
   people.yaml         one record per person who has flown, in order of first launch
   flights/1961.yaml   one file per calendar year of launches, in launch order
   flights/…
@@ -45,6 +46,13 @@ Semantics that matter:
 - `destination` is where the flight went: a Crew Dragon or Soyuz to the ISS is `iss`
   even if it also spent time free-flying. Use `free-flying` for orbital flights that did not
   dock to a station, including those that tried and failed (Soyuz 33), `suborbital` for flights that crossed the 100 km Kármán line without reaching orbit. Flights that peak below 100 km (Virgin Galactic, the aborted Soyuz MS-10) are not spaceflights for this dataset and are not recorded.
+- The globe draws every orbit at its real tilt, so an orbital flight that did not go to a station also
+  has an `inclination`: the angle of its orbit to the equator, in degrees (`inclination: 28.5`). Crews of
+  a station take the station's, from `destinations.yaml`, unless the flight has its own: Shenzhou 9 to 11
+  visited earlier Chinese stations in a slightly different orbit. Flights to the Moon don't need one.
+- A suborbital flight has a `launch_site` instead, an id from `launch-sites.yaml`
+  (`launch_site: west-texas`). The globe draws it rising from there. For the X-15 it is the place where it
+  was dropped from its carrier aircraft.
 - Flights go in the file for the year they launched, in launch order.
 
 ## Person record
@@ -72,7 +80,8 @@ Schema (types, formats, enum values), referential integrity (every crew id, nati
 destination exists; no duplicate ids), and a full timeline simulation: nobody launches while
 already in space, nobody lands who was not up, everyone who went up has come down unless the
 flight they are on has `landing: null`. Also that each flight file is in launch order and
-contains only its own year.
+contains only its own year, that every flight in Earth orbit has an inclination (its own or its
+station's), and that every suborbital flight has a launch site.
 
 It also checks what the pages keep outside `data/`: every flight a story's curated moments refer to
 must exist (and be in launch order), and it warns about a nation that has flown but has no flag or no
@@ -90,6 +99,8 @@ This is designed to be done by a person or by an AI assistant with web access. S
 3. For each mission, in launch order:
    - add the flight record to `data/flights/<year>.yaml` (create the file if needed);
    - for every crew member not already in `people.yaml`, add a person record;
+   - if it orbited the Earth without going to a station, add its `inclination`, which the infobox gives;
+     if it was suborbital, add its `launch_site`;
    - if a crew member came home on a different vehicle, put them in that vehicle's `crew_down`
      (and, if they went up earlier, they are already in space, so not in this flight's `crew_up`).
 4. Run `npm run validate` and fix whatever it reports.
@@ -115,10 +126,16 @@ still works, but the flag is blank in places and the nation's people are missing
 
 Destinations are a closed list; a new station or the Moon returning as a destination means
 adding an entry to `destinations.yaml` and, optionally, a colour in
-`src/lib/data/dimensions.ts`.
+`src/lib/data/dimensions.ts`. Give a station its `inclination`: that is what makes it a station on the
+globe, with everyone aboard drawn together. Optionally, give it a short name and a place among the other
+orbits in `PLACES` in `src/lib/viz/Globe.svelte`.
 
 ## Migration provenance
 
 `scripts/import-xlsx.py` converted the original spreadsheet. It fixed a handful of known
 errors (mangled crew lists on STS-27/30/31/36/44, Soyuz 5–11 tagged as US launches, DOBs stored
 as text, three placeholder landing dates). Records touched by hand carry a `note`.
+
+Inclinations and launch sites were added in December 2026, from NASA mission pages, Wikipedia and
+Spacefacts. Most Space Shuttle flights recorded at 28.5 rest on NASA's account of the usual orbit from
+Florida, not on a figure for each flight; correct any that turn out to differ.

@@ -15,6 +15,7 @@
   landing: '2012-06-29T02:01:16Z'
   launch_nation: CN
   destination: tiangong
+  inclination: 42.8
   sector: government
   crew_up: [jing-haipeng, liu-wang, liu-yang]
   crew_down: [jing-haipeng, liu-wang, liu-yang]

@@ -25,6 +25,7 @@
   landing: '1997-02-21T08:32:00Z'
   launch_nation: US
   destination: free-flying
+  inclination: 28.5
   sector: government
   crew_up: [ken-bowersox, scott-j-horowitz, joseph-r-tanner, steven-hawley, gregory-j-harbaugh, mark-c-lee, steven-smith]
   crew_down: [ken-bowersox, scott-j-horowitz, joseph-r-tanner, steven-hawley, gregory-j-harbaugh, mark-c-lee, steven-smith]
@@ -35,6 +36,7 @@
   landing: '1997-04-08T18:33:00Z'
   launch_nation: US
   destination: free-flying
+  inclination: 28.5
   sector: government
   crew_up: [james-d-halsell, susan-kilrain, janice-e-voss, michael-l-gernhardt, donald-a-thomas, roger-k-crouch, gregory-t-linteris]
   crew_down: [james-d-halsell, susan-kilrain, janice-e-voss, michael-l-gernhardt, donald-a-thomas, roger-k-crouch, gregory-t-linteris]
@@ -55,6 +57,7 @@
   landing: '1997-07-17T10:47:29Z'
   launch_nation: US
   destination: free-flying
+  inclination: 28.5
   sector: government
   crew_up: [james-d-halsell, susan-kilrain, janice-e-voss, michael-l-gernhardt, donald-a-thomas, roger-k-crouch, gregory-t-linteris]
   crew_down: [james-d-halsell, susan-kilrain, janice-e-voss, michael-l-gernhardt, donald-a-thomas, roger-k-crouch, gregory-t-linteris]
@@ -75,10 +78,12 @@
   landing: '1997-08-19T11:08:00Z'
   launch_nation: US
   destination: free-flying
+  inclination: 57.0
   sector: government
   crew_up: [curtis-brown, kent-rominger, jan-davis, robert-curbeam, stephen-robinson, bjarni-tryggvason]
   crew_down: [curtis-brown, kent-rominger, jan-davis, robert-curbeam, stephen-robinson, bjarni-tryggvason]
   wiki: https://en.wikipedia.org/wiki/STS-85
+  note: NASA's mission page gives an inclination of 51.6 degrees; Wikipedia and Spacefacts give 57.
 - id: sts-86
   name: STS-86
   launch: '1997-09-26T02:34:19Z'
@@ -97,6 +102,7 @@
   landing: '1997-12-05T12:20:00Z'
   launch_nation: US
   destination: free-flying
+  inclination: 28.5
   sector: government
   crew_up: [kevin-r-kregel, steven-lindsey, kalpana-chawla, winston-e-scott, takao-doi, leonid-kadeniuk]
   crew_down: [kevin-r-kregel, steven-lindsey, kalpana-chawla, winston-e-scott, takao-doi, leonid-kadeniuk]

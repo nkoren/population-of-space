@@ -5,6 +5,7 @@
   landing: '1993-01-19T13:37:47Z'
   launch_nation: US
   destination: free-flying
+  inclination: 28.5
   sector: government
   crew_up: [john-casper, gregory-j-harbaugh, donald-r-mcmonagle, mario-runco-jr, susan-helms]
   crew_down: [john-casper, gregory-j-harbaugh, donald-r-mcmonagle, mario-runco-jr, susan-helms]
@@ -25,6 +26,7 @@
   landing: '1993-04-17T11:37:19Z'
   launch_nation: US
   destination: free-flying
+  inclination: 57.0
   sector: government
   crew_up: [kenneth-d-cameron, stephen-s-oswald, michael-foale, kenneth-cockrell, ellen-ochoa]
   crew_down: [kenneth-d-cameron, stephen-s-oswald, michael-foale, kenneth-cockrell, ellen-ochoa]
@@ -35,6 +37,7 @@
   landing: '1993-05-06T14:29:59Z'
   launch_nation: US
   destination: free-flying
+  inclination: 28.5
   sector: government
   crew_up: [steven-r-nagel, jerry-l-ross, terence-t-henricks, charles-j-precourt, bernard-a-harris-jr, ulrich-walter, hans-schlegel]
   crew_down: [steven-r-nagel, jerry-l-ross, terence-t-henricks, charles-j-precourt, bernard-a-harris-jr, ulrich-walter, hans-schlegel]
@@ -45,6 +48,7 @@
   landing: '1993-07-01T12:52:00Z'
   launch_nation: US
   destination: free-flying
+  inclination: 28.5
   sector: government
   crew_up: [ronald-j-grabe, g-david-low, brian-duffy, nancy-j-currie-gregg, peter-wisoff, janice-e-voss]
   crew_down: [ronald-j-grabe, g-david-low, brian-duffy, nancy-j-currie-gregg, peter-wisoff, janice-e-voss]
@@ -65,6 +69,7 @@
   landing: '1993-09-22T07:56:06Z'
   launch_nation: US
   destination: free-flying
+  inclination: 28.5
   sector: government
   crew_up: [frank-l-culbertson-jr, william-f-readdy, james-h-newman, daniel-w-bursch, carl-e-walz]
   crew_down: [frank-l-culbertson-jr, william-f-readdy, james-h-newman, daniel-w-bursch, carl-e-walz]
@@ -75,6 +80,7 @@
   landing: '1993-11-01T15:05:04Z'
   launch_nation: US
   destination: free-flying
+  inclination: 39.0
   sector: government
   crew_up: [rhea-seddon, shannon-lucid, john-e-blaha, richard-a-searfoss, william-s-mcarthur, david-wolf, martin-j-fettman]
   crew_down: [rhea-seddon, shannon-lucid, john-e-blaha, richard-a-searfoss, william-s-mcarthur, david-wolf, martin-j-fettman]
@@ -85,6 +91,7 @@
   landing: '1993-12-13T05:25:33Z'
   launch_nation: US
   destination: free-flying
+  inclination: 28.5
   sector: government
   crew_up: [story-musgrave, jeffrey-a-hoffman, richard-o-covey, kathryn-c-thornton, thomas-akers, ken-bowersox, claude-nicollier]
   crew_down: [story-musgrave, jeffrey-a-hoffman, richard-o-covey, kathryn-c-thornton, thomas-akers, ken-bowersox, claude-nicollier]

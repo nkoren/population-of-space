@@ -5,6 +5,7 @@
   landing: '1968-10-22T11:11:48Z'
   launch_nation: US
   destination: free-flying
+  inclination: 31.6
   sector: government
   crew_up: [wally-schirra, donn-f-eisele, walter-cunningham]
   crew_down: [wally-schirra, donn-f-eisele, walter-cunningham]
@@ -15,6 +16,7 @@
   landing: '1968-10-30T07:25:03Z'
   launch_nation: RU
   destination: free-flying
+  inclination: 51.7
   sector: government
   crew_up: [georgy-beregovoy]
   crew_down: [georgy-beregovoy]

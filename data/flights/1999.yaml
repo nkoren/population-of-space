@@ -25,6 +25,7 @@
   landing: '1999-07-28T03:20:35Z'
   launch_nation: US
   destination: free-flying
+  inclination: 28.5
   sector: government
   crew_up: [eileen-collins, jeffrey-ashby, catherine-coleman, steven-hawley, michel-tognini]
   crew_down: [eileen-collins, jeffrey-ashby, catherine-coleman, steven-hawley, michel-tognini]
@@ -35,6 +36,7 @@
   landing: '1999-12-28T00:01:34Z'
   launch_nation: US
   destination: free-flying
+  inclination: 28.5
   sector: government
   crew_up: [curtis-brown, scott-kelly, john-m-grunsfeld, jean-fran-c3-a7ois-clervoy, michael-foale, steven-smith, claude-nicollier]
   crew_down: [curtis-brown, scott-kelly, john-m-grunsfeld, jean-fran-c3-a7ois-clervoy, michael-foale, steven-smith, claude-nicollier]

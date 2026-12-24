@@ -5,6 +5,7 @@
   landing: '1961-04-12T07:55:00Z'
   launch_nation: RU
   destination: free-flying
+  inclination: 65.0
   sector: government
   crew_up: [yuri-gagarin]
   crew_down: [yuri-gagarin]
@@ -15,6 +16,7 @@
   landing: '1961-05-05T14:49:35Z'
   launch_nation: US
   destination: suborbital
+  launch_site: cape-canaveral
   sector: government
   crew_up: [alan-shepard]
   crew_down: [alan-shepard]
@@ -25,6 +27,7 @@
   landing: '1961-07-21T12:36:13Z'
   launch_nation: US
   destination: suborbital
+  launch_site: cape-canaveral
   sector: government
   crew_up: [gus-grissom]
   crew_down: [gus-grissom]
@@ -35,6 +38,7 @@
   landing: '1961-08-07T07:18:00Z'
   launch_nation: RU
   destination: free-flying
+  inclination: 64.9
   sector: government
   crew_up: [gherman-titov]
   crew_down: [gherman-titov]

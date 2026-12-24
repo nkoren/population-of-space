@@ -5,6 +5,7 @@
   landing: '1966-03-17T03:22:28Z'
   launch_nation: US
   destination: free-flying
+  inclination: 29.1
   sector: government
   crew_up: [david-scott, neil-armstrong]
   crew_down: [david-scott, neil-armstrong]
@@ -15,6 +16,7 @@
   landing: '1966-06-06T14:00:23Z'
   launch_nation: US
   destination: free-flying
+  inclination: 28.9
   sector: government
   crew_up: [thomas-p-stafford, gene-cernan]
   crew_down: [thomas-p-stafford, gene-cernan]
@@ -25,6 +27,7 @@
   landing: '1966-07-21T21:07:05Z'
   launch_nation: US
   destination: free-flying
+  inclination: 28.9
   sector: government
   crew_up: [john-young, michael-collins]
   crew_down: [john-young, michael-collins]
@@ -35,6 +38,7 @@
   landing: '1966-09-15T13:59:35Z'
   launch_nation: US
   destination: free-flying
+  inclination: 28.8
   sector: government
   crew_up: [pete-conrad, richard-f-gordon-jr]
   crew_down: [pete-conrad, richard-f-gordon-jr]
@@ -45,6 +49,7 @@
   landing: '1966-11-15T19:21:04Z'
   launch_nation: US
   destination: free-flying
+  inclination: 28.9
   sector: government
   crew_up: [jim-lovell, buzz-aldrin]
   crew_down: [jim-lovell, buzz-aldrin]
