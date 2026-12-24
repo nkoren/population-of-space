@@ -1,0 +1,12 @@
+{
+  // Cloudflare hosting for populationofspace.com: static files only, no server code.
+  "name": "population-of-space",
+  "compatibility_date": "2026-12-18",
+  "assets": {
+    "directory": "./dist",
+    // Every address of the app (/explore, /women-in-space...) is served index.html.
+    "not_found_handling": "single-page-application"
+  },
+  // www redirects here through a redirect rule set in the Cloudflare dashboard.
+  "routes": [{ "pattern": "populationofspace.com", "custom_domain": true }]
+}
