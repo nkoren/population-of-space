@@ -12,6 +12,7 @@
   import Globe from '$lib/viz/Globe.svelte';
   import Key from '$lib/viz/Key.svelte';
   import Presence from '$lib/viz/Presence.svelte';
+  import Pyramid from '$lib/viz/Pyramid.svelte';
   import Share from '$lib/viz/Share.svelte';
   import TimeMachine, { type Scene } from '$lib/viz/TimeMachine.svelte';
   import WorldMap from '$lib/viz/WorldMap.svelte';
@@ -61,6 +62,13 @@
     return [...n].sort((a, b) => b[1] - a[1]);
   };
   const up = data.stays.filter((s) => s.ongoing);
+  // Only three nations have had enough people up, for long enough, to have a pyramid of their own.
+  const LARGE = ['US', 'RU', 'CN'];
+  const populations = [
+    { key: 'all', label: 'Everyone', stays: data.stays },
+    ...LARGE.map((c) => ({ key: c, label: name(c), stays: byNation.get(c) ?? [] })),
+    { key: 'rest', label: 'All others', stays: data.stays.filter((s) => !LARGE.includes(lens.raw(s))) },
+  ];
   // The map's legend: hover to pick out one launcher, click to keep it.
   let lit = $state<string | null>(null);
   let kept = $state<string | null>(null);
@@ -109,11 +117,16 @@
       <p class="lede">Each nation’s percentage of the year’s total. Select one to see it on its own.</p>
       <Share {ds} stays={ds.stays} {lens} />
     </section>
+    <section>
+      <h2>Age and sex</h2>
+      <p class="lede">The average population of space in each decade, by age on the day. Select a nation to see its own.</p>
+      <Pyramid {ds} stays={ds.stays} groups={populations} />
+    </section>
   {/snippet}
   {#snippet notes()}
     Nationality is primary citizenship. Soviet cosmonauts are listed under the successor state the dataset gives them:
     Russia, Ukraine or Belarus. Occupancy clocks and strips count orbital and lunar flights, not suborbital ones. The
-    shortest are drawn at a minimum width. On the globe, each orbit round the Earth has its real tilt, and suborbital
+    shortest are drawn at a minimum width. Population pyramids average the people in space at every moment of a decade, so a long stay counts for more than a short one. On the globe, each orbit round the Earth has its real tilt, and suborbital
     flights rise from their launch sites. Distances are not to scale.
   {/snippet}
 </Story>

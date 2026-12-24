@@ -5,6 +5,7 @@ import path from 'node:path';
 import { enrich } from '../src/lib/data/load.ts';
 import { aggregate, headline } from '../src/lib/data/engine.ts';
 import { lensFor, matcher, parseFilter, filterText } from '../src/lib/data/lens.ts';
+import { pyramids } from '../src/lib/data/pyramid.ts';
 
 const file = path.resolve(import.meta.dirname, '../public/data/dataset.json');
 const ds = enrich(JSON.parse(fs.readFileSync(file, 'utf8')));
@@ -31,3 +32,9 @@ const nations = lensFor(ds, 'nationality');
 console.log('nation lens', nations.cats.map((q) => q.key).join(' '), '| with Denmark picked', lensFor(ds, 'nationality', ['DK']).cats.map((q) => q.key).join(' '));
 const f = parseFilter('sex.F_nationality.other');
 console.log('filter', filterText(f), 'keeps', new Set(ds.stays.filter(matcher(f)).map((s) => s.person.id)).size, 'women from other nations');
+
+// Averaged over all years, the population pyramid must hold every day in space of everyone with a birth date.
+const pyramid = pyramids(ds.stays, ds.dataEnd);
+const inPyramid = (pyramid.at(-1)!.total * (ds.dataEnd - Date.UTC(1961, 0, 1))) / 86_400_000;
+const datedDays = ds.stays.filter((s) => s.age !== null).reduce((x, s) => x + s.days, 0);
+console.log('pyramids', pyramid.map((p) => `${p.label}=${p.total.toFixed(2)}`).join(' '), Math.abs(inPyramid - datedDays) < 1 ? 'ok' : `MISMATCH ${inPyramid} vs ${datedDays}`);
