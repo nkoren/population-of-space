@@ -5,6 +5,7 @@
   landing: '1985-01-27T21:23:23Z'
   launch_nation: US
   destination: free-flying
+  inclination: 28.5
   sector: government
   crew_up: [ken-mattingly, loren-shriver, ellison-onizuka, james-buchli, gary-payton]
   crew_down: [ken-mattingly, loren-shriver, ellison-onizuka, james-buchli, gary-payton]
@@ -15,6 +16,7 @@
   landing: '1985-04-19T13:54:28Z'
   launch_nation: US
   destination: free-flying
+  inclination: 28.5
   sector: government
   crew_up: [karol-j-bobko, charles-d-walker, donald-e-williams, rhea-seddon, s-david-griggs, jeffrey-a-hoffman, jake-garn]
   crew_down: [karol-j-bobko, charles-d-walker, donald-e-williams, rhea-seddon, s-david-griggs, jeffrey-a-hoffman, jake-garn]
@@ -25,6 +27,7 @@
   landing: '1985-05-06T16:11:04Z'
   launch_nation: US
   destination: free-flying
+  inclination: 57.0
   sector: government
   crew_up: [robert-f-overmyer, norman-thagard, william-e-thornton, frederick-d-gregory, don-lind, lodewijk-van-den-berg, taylor-wang]
   crew_down: [robert-f-overmyer, norman-thagard, william-e-thornton, frederick-d-gregory, don-lind, lodewijk-van-den-berg,
@@ -46,6 +49,7 @@
   landing: '1985-06-24T13:11:52Z'
   launch_nation: US
   destination: free-flying
+  inclination: 28.5
   sector: government
   crew_up: [john-m-fabian, daniel-brandenstein, john-oliver-creighton, steven-r-nagel, shannon-lucid, patrick-baudry, sultan-bin-salman-al-saud]
   crew_down: [john-m-fabian, daniel-brandenstein, john-oliver-creighton, steven-r-nagel, shannon-lucid, patrick-baudry, sultan-bin-salman-al-saud]
@@ -56,6 +60,7 @@
   landing: '1985-08-06T19:45:26Z'
   launch_nation: US
   destination: free-flying
+  inclination: 49.5
   sector: government
   crew_up: [c-gordon-fullerton, story-musgrave, roy-d-bridges-jr, karl-gordon-henize, anthony-w-england, loren-acton, john-david-f-bartoe]
   crew_down: [c-gordon-fullerton, story-musgrave, roy-d-bridges-jr, karl-gordon-henize, anthony-w-england, loren-acton, john-david-f-bartoe]
@@ -66,6 +71,7 @@
   landing: '1985-09-03T13:15:43Z'
   launch_nation: US
   destination: free-flying
+  inclination: 28.5
   sector: government
   crew_up: [joe-engle, james-van-hoften, richard-o-covey, john-m-lounge, william-frederick-fisher]
   crew_down: [joe-engle, james-van-hoften, richard-o-covey, john-m-lounge, william-frederick-fisher]
@@ -86,6 +92,7 @@
   landing: '1985-10-07T17:00:08Z'
   launch_nation: US
   destination: free-flying
+  inclination: 28.5
   sector: government
   crew_up: [karol-j-bobko, robert-l-stewart, ronald-j-grabe, david-c-hilmers, william-a-pailes]
   crew_down: [karol-j-bobko, robert-l-stewart, ronald-j-grabe, david-c-hilmers, william-a-pailes]
@@ -96,6 +103,7 @@
   landing: '1985-11-06T17:44:51Z'
   launch_nation: US
   destination: free-flying
+  inclination: 57.0
   sector: government
   crew_up: [henry-hartsfield, guion-bluford, james-buchli, steven-r-nagel, bonnie-j-dunbar, reinhard-furrer, ernst-messerschmid,
     wubbo-ockels]
@@ -108,6 +116,7 @@
   landing: '1985-12-03T21:33:49Z'
   launch_nation: US
   destination: free-flying
+  inclination: 28.5
   sector: government
   crew_up: [brewster-h-shaw, charles-d-walker, bryan-d-o-27connor, jerry-l-ross, mary-l-cleave, sherwood-c-spring, rodolfo-neri-vela]
   crew_down: [brewster-h-shaw, charles-d-walker, bryan-d-o-27connor, jerry-l-ross, mary-l-cleave, sherwood-c-spring, rodolfo-neri-vela]

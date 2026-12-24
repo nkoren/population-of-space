@@ -45,6 +45,7 @@
   landing: '2024-05-19T14:45:02Z'
   launch_nation: US
   destination: suborbital
+  launch_site: west-texas
   sector: commercial
   crew_up: [mason-angel, sylvain-chiron, ed-dwight, kenneth-hess, carol-schaller, gopichand-thotakura]
   crew_down: [mason-angel, sylvain-chiron, ed-dwight, kenneth-hess, carol-schaller, gopichand-thotakura]
@@ -65,6 +66,7 @@
   landing: '2024-08-29T13:17:11Z'
   launch_nation: US
   destination: suborbital
+  launch_site: west-texas
   sector: commercial
   crew_up: [nicolina-elrick, rob-ferl, eugene-grin, eiman-jahangir, karsen-kitchen, ephraim-rabin]
   crew_down: [nicolina-elrick, rob-ferl, eugene-grin, eiman-jahangir, karsen-kitchen, ephraim-rabin]
@@ -75,6 +77,7 @@
   landing: '2024-09-15T07:37:00Z'
   launch_nation: US
   destination: free-flying
+  inclination: 51.7
   sector: commercial
   crew_up: [jared-isaacman, scott-poteet, sarah-gillis, anna-menon]
   crew_down: [jared-isaacman, scott-poteet, sarah-gillis, anna-menon]
@@ -118,6 +121,7 @@
   landing: '2024-11-22T15:40:14Z'
   launch_nation: US
   destination: suborbital
+  launch_site: west-texas
   sector: commercial
   crew_up: [emily-calandrelli, sharon-hagle, marc-hagle, austin-litteral, j-d-russell, henry-wolfond]
   crew_down: [emily-calandrelli, sharon-hagle, marc-hagle, austin-litteral, j-d-russell, henry-wolfond]

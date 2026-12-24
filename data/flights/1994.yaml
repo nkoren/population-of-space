@@ -15,6 +15,7 @@
   landing: '1994-02-11T19:19:22Z'
   launch_nation: US
   destination: free-flying
+  inclination: 57.0
   sector: government
   crew_up: [charles-bolden, franklin-chang-d-c3-adaz, sergei-krikalev, kenneth-s-reightler-jr, jan-davis, ronald-m-sega]
   crew_down: [charles-bolden, franklin-chang-d-c3-adaz, sergei-krikalev, kenneth-s-reightler-jr, jan-davis, ronald-m-sega]
@@ -26,6 +27,7 @@
   landing: '1994-03-18T13:10:42Z'
   launch_nation: US
   destination: free-flying
+  inclination: 39.0
   sector: government
   crew_up: [marsha-ivins, john-casper, pierre-j-thuot, charles-d-gemar, andrew-m-allen]
   crew_down: [marsha-ivins, john-casper, pierre-j-thuot, charles-d-gemar, andrew-m-allen]
@@ -36,6 +38,7 @@
   landing: '1994-04-20T16:55:00Z'
   launch_nation: US
   destination: free-flying
+  inclination: 57.0
   sector: government
   crew_up: [linda-m-godwin, jerome-apt, sidney-m-gutierrez, kevin-p-chilton, michael-r-clifford, thomas-david-jones]
   crew_down: [linda-m-godwin, jerome-apt, sidney-m-gutierrez, kevin-p-chilton, michael-r-clifford, thomas-david-jones]
@@ -56,6 +59,7 @@
   landing: '1994-07-23T10:38:01Z'
   launch_nation: US
   destination: free-flying
+  inclination: 28.5
   sector: government
   crew_up: [robert-d-cabana, richard-hieb, carl-e-walz, james-d-halsell, leroy-chiao, donald-a-thomas, chiaki-mukai]
   crew_down: [robert-d-cabana, richard-hieb, carl-e-walz, james-d-halsell, leroy-chiao, donald-a-thomas, chiaki-mukai]
@@ -66,6 +70,7 @@
   landing: '1994-09-20T21:12:52Z'
   launch_nation: US
   destination: free-flying
+  inclination: 57.0
   sector: government
   crew_up: [mark-c-lee, richard-n-richards, carl-j-meade, l-blaine-hammond, susan-helms, jerry-m-linenger]
   crew_down: [mark-c-lee, richard-n-richards, carl-j-meade, l-blaine-hammond, susan-helms, jerry-m-linenger]
@@ -76,6 +81,7 @@
   landing: '1994-10-11T17:02:09Z'
   launch_nation: US
   destination: free-flying
+  inclination: 57.0
   sector: government
   crew_up: [michael-a-baker, peter-wisoff, daniel-w-bursch, thomas-david-jones, terrence-w-wilcutt, steven-smith]
   crew_down: [michael-a-baker, peter-wisoff, daniel-w-bursch, thomas-david-jones, terrence-w-wilcutt, steven-smith]
@@ -96,6 +102,7 @@
   landing: '1994-11-14T15:33:45Z'
   launch_nation: US
   destination: free-flying
+  inclination: 57.0
   sector: government
   crew_up: [donald-r-mcmonagle, curtis-brown, ellen-ochoa, joseph-r-tanner, jean-fran-c3-a7ois-clervoy, scott-e-parazynski]
   crew_down: [donald-r-mcmonagle, curtis-brown, ellen-ochoa, joseph-r-tanner, jean-fran-c3-a7ois-clervoy, scott-e-parazynski]

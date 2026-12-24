@@ -12,8 +12,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import yaml from 'js-yaml';
 import { z } from 'zod';
-import { NationSchema, DestinationSchema, PersonSchema, FlightSchema } from './schema.ts';
-import type { Nation, Destination, Person, Flight } from './schema.ts';
+import { NationSchema, DestinationSchema, LaunchSiteSchema, PersonSchema, FlightSchema } from './schema.ts';
+import type { Nation, Destination, LaunchSite, Person, Flight } from './schema.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const DATA = path.join(ROOT, 'data');
@@ -53,6 +53,7 @@ function loadYaml<T>(file: string, schema: z.ZodType<T>): T[] {
 // ------------------------------------------------------------------ load
 const nations = loadYaml<Nation>(path.join(DATA, 'nations.yaml'), NationSchema);
 const destinations = loadYaml<Destination>(path.join(DATA, 'destinations.yaml'), DestinationSchema);
+const launchSites = loadYaml<LaunchSite>(path.join(DATA, 'launch-sites.yaml'), LaunchSiteSchema);
 const people = loadYaml<Person>(path.join(DATA, 'people.yaml'), PersonSchema);
 const flightFiles = fs
   .readdirSync(path.join(DATA, 'flights'))
@@ -74,7 +75,8 @@ flights.sort((a, b) => a.launch.localeCompare(b.launch));
 
 // ------------------------------------------------------------------ referential integrity
 const nationSet = new Set(nations.map((n) => n.code));
-const destSet = new Set(destinations.map((d) => d.id));
+const destById = new Map(destinations.map((d) => [d.id, d]));
+const siteSet = new Set(launchSites.map((s) => s.id));
 const personById = new Map<string, Person>();
 for (const p of people) {
   if (personById.has(p.id)) fail(`people.yaml [${p.id}]: duplicate id`);
@@ -87,7 +89,14 @@ for (const f of flights) {
   if (flightIds.has(f.id)) fail(`flights [${f.id}]: duplicate id`);
   flightIds.add(f.id);
   if (!nationSet.has(f.launch_nation)) fail(`flights [${f.id}]: unknown launch_nation ${f.launch_nation}`);
-  if (!destSet.has(f.destination)) fail(`flights [${f.id}]: unknown destination ${f.destination} (see destinations.yaml)`);
+  if (!destById.has(f.destination)) fail(`flights [${f.id}]: unknown destination ${f.destination} (see destinations.yaml)`);
+  // The globe draws every orbit at its real angle, and suborbital flights rising from where they set off.
+  if (f.launch_site && !siteSet.has(f.launch_site)) fail(`flights [${f.id}]: unknown launch_site ${f.launch_site} (add it to launch-sites.yaml)`);
+  if (f.destination === 'suborbital') {
+    if (!f.launch_site) fail(`flights [${f.id}]: a suborbital flight needs a launch_site (see launch-sites.yaml)`);
+    if (f.inclination !== undefined) fail(`flights [${f.id}]: a suborbital flight has no inclination`);
+  } else if (f.destination !== 'moon' && f.inclination === undefined && destById.get(f.destination)?.inclination === undefined)
+    fail(`flights [${f.id}]: needs an inclination, the angle of its orbit to the equator in degrees`);
   if (f.landing && f.landing <= f.launch) fail(`flights [${f.id}]: landing ${f.landing} is not after launch ${f.launch}`);
   for (const pid of [...f.crew_up, ...f.crew_down]) if (!personById.has(pid)) fail(`flights [${f.id}]: unknown person "${pid}" (add them to people.yaml)`);
   if (new Set(f.crew_up).size !== f.crew_up.length) fail(`flights [${f.id}]: duplicate ids in crew_up`);
@@ -195,6 +204,7 @@ const dataset = {
   },
   nations,
   destinations,
+  launchSites,
   people,
   flights,
   stays,

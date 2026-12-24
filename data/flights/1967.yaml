@@ -5,6 +5,7 @@
   landing: '1967-04-24T03:22:52Z'
   launch_nation: RU
   destination: free-flying
+  inclination: 51.7
   sector: government
   crew_up: [vladimir-komarov]
   crew_down: [vladimir-komarov]

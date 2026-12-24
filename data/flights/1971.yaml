@@ -15,6 +15,7 @@
   landing: '1971-04-24T23:40:00Z'
   launch_nation: RU
   destination: free-flying
+  inclination: 51.6
   sector: government
   crew_up: [vladimir-shatalov, aleksei-yeliseyev, nikolai-rukavishnikov]
   crew_down: [vladimir-shatalov, aleksei-yeliseyev, nikolai-rukavishnikov]

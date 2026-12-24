@@ -5,6 +5,7 @@
   landing: '1996-01-20T07:41:41Z'
   launch_nation: US
   destination: free-flying
+  inclination: 28.5
   sector: government
   crew_up: [brian-duffy, brent-w-jett-jr, leroy-chiao, winston-e-scott, koichi-wakata, daniel-t-barry]
   crew_down: [brian-duffy, brent-w-jett-jr, leroy-chiao, winston-e-scott, koichi-wakata, daniel-t-barry]
@@ -25,6 +26,7 @@
   landing: '1996-03-09T13:58:00Z'
   launch_nation: US
   destination: free-flying
+  inclination: 28.5
   sector: government
   crew_up: [andrew-m-allen, scott-j-horowitz, jeffrey-a-hoffman, maurizio-cheli, claude-nicollier, franklin-chang-d-c3-adaz,
     umberto-guidoni]
@@ -47,6 +49,7 @@
   landing: '1996-05-29T11:09:18Z'
   launch_nation: US
   destination: free-flying
+  inclination: 39.0
   sector: government
   crew_up: [john-casper, curtis-brown, andy-thomas, daniel-w-bursch, mario-runco-jr, marc-garneau]
   crew_down: [john-casper, curtis-brown, andy-thomas, daniel-w-bursch, mario-runco-jr, marc-garneau]
@@ -57,6 +60,7 @@
   landing: '1996-07-07T12:37:00Z'
   launch_nation: US
   destination: free-flying
+  inclination: 39.0
   sector: government
   crew_up: [terence-t-henricks, kevin-r-kregel, richard-m-linnehan, susan-helms, charles-e-brady-jr, jean-jacques-favier,
     robert-thirsk]
@@ -89,6 +93,7 @@
   landing: '1996-12-07T11:49:00Z'
   launch_nation: US
   destination: free-flying
+  inclination: 28.5
   sector: government
   crew_up: [kenneth-cockrell, kent-rominger, story-musgrave, thomas-david-jones, tamara-e-jernigan]
   crew_down: [kenneth-cockrell, kent-rominger, story-musgrave, thomas-david-jones, tamara-e-jernigan]

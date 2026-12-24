@@ -15,6 +15,7 @@
   landing: '1975-04-05T11:26:21Z'
   launch_nation: RU
   destination: suborbital
+  launch_site: baikonur
   sector: government
   crew_up: [vasily-lazarev, oleg-makarov]
   crew_down: [vasily-lazarev, oleg-makarov]
@@ -35,6 +36,7 @@
   landing: '1975-07-21T10:50:00Z'
   launch_nation: RU
   destination: free-flying
+  inclination: 51.8
   sector: government
   crew_up: [alexei-leonov, valery-kubasov]
   crew_down: [alexei-leonov, valery-kubasov]
@@ -45,6 +47,7 @@
   landing: '1975-07-24T21:18:00Z'
   launch_nation: US
   destination: free-flying
+  inclination: 51.8
   sector: government
   crew_up: [thomas-p-stafford, vance-d-brand, deke-slayton]
   crew_down: [thomas-p-stafford, vance-d-brand, deke-slayton]

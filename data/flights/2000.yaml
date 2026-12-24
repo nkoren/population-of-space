@@ -5,6 +5,7 @@
   landing: '2000-02-22T23:23:00Z'
   launch_nation: US
   destination: free-flying
+  inclination: 57.0
   sector: government
   crew_up: [kevin-r-kregel, dominic-l-pudwill-gorie, gerhard-thiele, janet-l-kavandi, janice-e-voss, mamoru-mohri]
   crew_down: [kevin-r-kregel, dominic-l-pudwill-gorie, gerhard-thiele, janet-l-kavandi, janice-e-voss, mamoru-mohri]

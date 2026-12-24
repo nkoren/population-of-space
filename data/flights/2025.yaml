@@ -5,6 +5,7 @@
   landing: '2025-02-25T15:59:19Z'
   launch_nation: US
   destination: suborbital
+  launch_site: west-texas
   sector: commercial
   crew_up: [lane-bess, jesus-calleja, tushar-shah, richard-scott, elaine-hyde, russell-wilson]
   crew_down: [lane-bess, jesus-calleja, tushar-shah, richard-scott, elaine-hyde, russell-wilson]
@@ -26,6 +27,7 @@
   landing: '2025-04-04T16:19:28Z'
   launch_nation: US
   destination: free-flying
+  inclination: 90.0
   sector: commercial
   crew_up: [chun-wang, jannicke-mikkelsen, rabea-rogge, eric-philips]
   crew_down: [chun-wang, jannicke-mikkelsen, rabea-rogge, eric-philips]
@@ -46,6 +48,7 @@
   landing: '2025-04-14T13:40:21Z'
   launch_nation: US
   destination: suborbital
+  launch_site: west-texas
   sector: commercial
   crew_up: [aisha-bowe, amanda-nguyen, gayle-king, katy-perry, kerianne-flynn, lauren-sanchez-bezos]
   crew_down: [aisha-bowe, amanda-nguyen, gayle-king, katy-perry, kerianne-flynn, lauren-sanchez-bezos]
@@ -67,6 +70,7 @@
   landing: '2025-05-31T13:49:18Z'
   launch_nation: US
   destination: suborbital
+  launch_site: west-texas
   sector: commercial
   crew_up: [aymette-medina-jorge, gretchen-green, jaime-aleman, jesse-williams, mark-rocket, paul-jeris]
   crew_down: [aymette-medina-jorge, gretchen-green, jaime-aleman, jesse-williams, mark-rocket, paul-jeris]
@@ -87,6 +91,7 @@
   landing: '2025-06-29T14:50:10Z'
   launch_nation: US
   destination: suborbital
+  launch_site: west-texas
   sector: commercial
   crew_up: [allie-kuehner, carl-kuehner, leland-larson, freddie-rescigno-jr, owolabi-salis, james-sitkin]
   crew_down: [allie-kuehner, carl-kuehner, leland-larson, freddie-rescigno-jr, owolabi-salis, james-sitkin]
@@ -107,6 +112,7 @@
   landing: '2025-08-03T12:52:00Z'
   launch_nation: US
   destination: suborbital
+  launch_site: west-texas
   sector: commercial
   crew_up: [arvinder-singh-bahal, gokhan-erdem, deborah-martorell, lionel-pitchford, j-d-russell, justin-sun]
   crew_down: [arvinder-singh-bahal, gokhan-erdem, deborah-martorell, lionel-pitchford, j-d-russell, justin-sun]
@@ -118,6 +124,7 @@
   landing: '2025-10-08T13:50:48Z'
   launch_nation: US
   destination: suborbital
+  launch_site: west-texas
   sector: commercial
   crew_up: [jeff-elgin, danna-karagussova, clint-kelly-iii, aaron-newman, vitalii-ostrovsky, william-h-lewis]
   crew_down: [jeff-elgin, danna-karagussova, clint-kelly-iii, aaron-newman, vitalii-ostrovsky, william-h-lewis]
@@ -160,6 +167,7 @@
   landing: '2025-12-20T14:25:26Z'
   launch_nation: US
   destination: suborbital
+  launch_site: west-texas
   sector: commercial
   crew_up: [michaela-benthaus, joey-hyde, hans-koenigsmann, neal-milch, adonis-pouroulis, jason-stansell]
   crew_down: [michaela-benthaus, joey-hyde, hans-koenigsmann, neal-milch, adonis-pouroulis, jason-stansell]

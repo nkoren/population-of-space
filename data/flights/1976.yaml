@@ -15,6 +15,7 @@
   landing: '1976-09-23T07:40:47Z'
   launch_nation: RU
   destination: free-flying
+  inclination: 64.8
   sector: government
   crew_up: [valery-bykovsky, vladimir-aksyonov]
   crew_down: [valery-bykovsky, vladimir-aksyonov]
@@ -25,6 +26,7 @@
   landing: '1976-10-16T17:45:53Z'
   launch_nation: RU
   destination: free-flying
+  inclination: 51.6
   sector: government
   crew_up: [vyacheslav-zudov, valery-rozhdestvensky]
   crew_down: [vyacheslav-zudov, valery-rozhdestvensky]

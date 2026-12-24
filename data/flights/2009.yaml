@@ -25,6 +25,7 @@
   landing: '2009-05-24T15:39:05Z'
   launch_nation: US
   destination: free-flying
+  inclination: 28.5
   sector: government
   crew_up: [scott-altman, gregory-c-johnson, michael-t-good, k-megan-mcarthur, john-m-grunsfeld, mike-massimino, andrew-j-feustel]
   crew_down: [scott-altman, gregory-c-johnson, michael-t-good, k-megan-mcarthur, john-m-grunsfeld, mike-massimino, andrew-j-feustel]

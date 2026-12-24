@@ -10,6 +10,15 @@ export interface Destination {
   id: string;
   name: string;
   description?: string;
+  /** degrees, for a station */
+  inclination?: number;
+}
+export interface LaunchSite {
+  id: string;
+  name: string;
+  lat: number;
+  lon: number;
+  note?: string;
 }
 export interface Person {
   id: string;
@@ -27,6 +36,10 @@ export interface Flight {
   landing: string | null;
   launch_nation: string;
   destination: string;
+  /** degrees; a station's crew takes the station's unless the flight has its own */
+  inclination?: number;
+  /** launch site id, for suborbital flights */
+  launch_site?: string;
   sector: 'government' | 'commercial';
   crew_up: string[];
   crew_down: string[];
@@ -44,6 +57,7 @@ export interface RawDataset {
   meta: { built: string; dataEnd: string; counts: { people: number; flights: number; stays: number } };
   nations: Nation[];
   destinations: Destination[];
+  launchSites: LaunchSite[];
   people: Person[];
   flights: Flight[];
   stays: RawStay[];
@@ -93,6 +107,7 @@ export interface Dataset extends Omit<RawDataset, 'stays'> {
   stays: Stay[];
   nationByCode: Map<string, Nation>;
   destById: Map<string, Destination>;
+  siteById: Map<string, LaunchSite>;
   personById: Map<string, Person>;
   flightById: Map<string, Flight>;
   personStats: PersonStats[];

@@ -27,6 +27,7 @@
   landing: '1998-05-03T16:09:00Z'
   launch_nation: US
   destination: free-flying
+  inclination: 39.0
   sector: government
   crew_up: [richard-a-searfoss, scott-altman, richard-m-linnehan, kathryn-p-hire, dafydd-williams, jay-c-buckey, james-a-pawelczyk]
   crew_down: [richard-a-searfoss, scott-altman, richard-m-linnehan, kathryn-p-hire, dafydd-williams, jay-c-buckey, james-a-pawelczyk]
@@ -58,6 +59,7 @@
   landing: '1998-11-07T17:04:00Z'
   launch_nation: US
   destination: free-flying
+  inclination: 28.5
   sector: government
   crew_up: [curtis-brown, steven-lindsey, stephen-robinson, scott-e-parazynski, pedro-duque, chiaki-mukai, john-glenn]
   crew_down: [curtis-brown, steven-lindsey, stephen-robinson, scott-e-parazynski, pedro-duque, chiaki-mukai, john-glenn]

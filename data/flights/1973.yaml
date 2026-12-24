@@ -25,6 +25,7 @@
   landing: '1973-09-29T11:33:48Z'
   launch_nation: RU
   destination: free-flying
+  inclination: 51.6
   sector: government
   crew_up: [vasily-lazarev, oleg-makarov]
   crew_down: [vasily-lazarev, oleg-makarov]
@@ -45,6 +46,7 @@
   landing: '1973-12-26T08:50:35Z'
   launch_nation: RU
   destination: free-flying
+  inclination: 51.6
   sector: government
   crew_up: [pyotr-klimuk, valentin-lebedev]
   crew_down: [pyotr-klimuk, valentin-lebedev]

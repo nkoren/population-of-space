@@ -5,6 +5,7 @@
   landing: '1995-02-11T11:50:00Z'
   launch_nation: US
   destination: free-flying
+  inclination: 51.6
   sector: government
   crew_up: [jim-wetherbee, bernard-a-harris-jr, michael-foale, janice-e-voss, vladimir-titov, eileen-collins]
   crew_down: [jim-wetherbee, bernard-a-harris-jr, michael-foale, janice-e-voss, vladimir-titov, eileen-collins]
@@ -16,6 +17,7 @@
   landing: '1995-03-18T21:47:01Z'
   launch_nation: US
   destination: free-flying
+  inclination: 28.5
   sector: government
   crew_up: [stephen-s-oswald, william-g-gregory, john-m-grunsfeld, wendy-b-lawrence, tamara-e-jernigan, samuel-t-durrance,
     ronald-parise]
@@ -49,6 +51,7 @@
   landing: '1995-07-22T12:02:00Z'
   launch_nation: US
   destination: free-flying
+  inclination: 28.5
   sector: government
   crew_up: [terence-t-henricks, kevin-r-kregel, donald-a-thomas, nancy-j-currie-gregg, mary-ellen-weber]
   crew_down: [terence-t-henricks, kevin-r-kregel, donald-a-thomas, nancy-j-currie-gregg, mary-ellen-weber]
@@ -69,6 +72,7 @@
   landing: '1995-09-18T11:38:56Z'
   launch_nation: US
   destination: free-flying
+  inclination: 28.5
   sector: government
   crew_up: [david-m-walker, kenneth-cockrell, james-s-voss, james-h-newman, michael-l-gernhardt]
   crew_down: [david-m-walker, kenneth-cockrell, james-s-voss, james-h-newman, michael-l-gernhardt]
@@ -79,6 +83,7 @@
   landing: '1995-11-05T11:45:00Z'
   launch_nation: US
   destination: free-flying
+  inclination: 39.0
   sector: government
   crew_up: [ken-bowersox, kent-rominger, catherine-coleman, michael-l-c3-b3pez-alegr-c3-ada, kathryn-c-thornton, frederick-w-leslie,
     albert-sacco]

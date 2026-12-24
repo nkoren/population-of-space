@@ -5,6 +5,7 @@
   landing: '1986-01-18T13:58:51Z'
   launch_nation: US
   destination: free-flying
+  inclination: 28.5
   sector: government
   crew_up: [robert-l-gibson, george-nelson, steven-hawley, charles-bolden, franklin-chang-d-c3-adaz, bill-nelson, robert-j-cenker]
   crew_down: [robert-l-gibson, george-nelson, steven-hawley, charles-bolden, franklin-chang-d-c3-adaz, bill-nelson, robert-j-cenker]

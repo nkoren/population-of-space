@@ -25,6 +25,7 @@
   landing: '1988-10-03T16:37:11Z'
   launch_nation: US
   destination: free-flying
+  inclination: 28.5
   sector: government
   crew_up: [frederick-hauck, george-nelson, richard-o-covey, john-m-lounge, david-c-hilmers]
   crew_down: [frederick-hauck, george-nelson, richard-o-covey, john-m-lounge, david-c-hilmers]
@@ -45,6 +46,7 @@
   landing: '1988-12-06T23:36:11Z'
   launch_nation: US
   destination: free-flying
+  inclination: 57.0
   sector: government
   crew_up: [robert-l-gibson, mike-mullane, jerry-l-ross, guy-gardner, william-shepherd]
   crew_down: [robert-l-gibson, mike-mullane, jerry-l-ross, guy-gardner, william-shepherd]

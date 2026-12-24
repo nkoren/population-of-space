@@ -1,0 +1,22 @@
+# Where suborbital flights set off from. The globe draws them rising from here.
+- id: cape-canaveral
+  name: Launch Complex 5, Cape Canaveral
+  lat: 28.4394
+  lon: -80.5733
+- id: smith-ranch
+  name: Smith Ranch Dry Lake, Nevada
+  lat: 39.30
+  lon: -117.50
+  note: Where the X-15 was dropped from its carrier aircraft. It landed at Edwards, California.
+- id: baikonur
+  name: Site 1, Baikonur
+  lat: 45.9203
+  lon: 63.3422
+- id: mojave
+  name: Mojave Air and Space Port, California
+  lat: 35.0591
+  lon: -118.1488
+- id: west-texas
+  name: Launch Site One, West Texas
+  lat: 31.4229
+  lon: -104.7572

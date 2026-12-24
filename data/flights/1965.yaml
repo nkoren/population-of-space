@@ -5,6 +5,7 @@
   landing: '1965-03-19T09:02:17Z'
   launch_nation: RU
   destination: free-flying
+  inclination: 64.8
   sector: government
   crew_up: [alexei-leonov, pavel-belyayev]
   crew_down: [alexei-leonov, pavel-belyayev]
@@ -15,6 +16,7 @@
   landing: '1965-03-23T19:16:31Z'
   launch_nation: US
   destination: free-flying
+  inclination: 32.6
   sector: government
   crew_up: [gus-grissom, john-young]
   crew_down: [gus-grissom, john-young]
@@ -25,6 +27,7 @@
   landing: '1965-06-07T17:12:11Z'
   launch_nation: US
   destination: free-flying
+  inclination: 32.5
   sector: government
   crew_up: [james-mcdivitt, ed-white]
   crew_down: [james-mcdivitt, ed-white]
@@ -35,6 +38,7 @@
   landing: '1965-08-29T12:55:13Z'
   launch_nation: US
   destination: free-flying
+  inclination: 32.6
   sector: government
   crew_up: [gordon-cooper, pete-conrad]
   crew_down: [gordon-cooper, pete-conrad]
@@ -45,6 +49,7 @@
   landing: '1965-12-18T14:05:04Z'
   launch_nation: US
   destination: free-flying
+  inclination: 28.9
   sector: government
   crew_up: [jim-lovell, frank-borman]
   crew_down: [jim-lovell, frank-borman]
@@ -55,6 +60,7 @@
   landing: '1965-12-16T15:28:50Z'
   launch_nation: US
   destination: free-flying
+  inclination: 29.0
   sector: government
   crew_up: [wally-schirra, thomas-p-stafford]
   crew_down: [wally-schirra, thomas-p-stafford]

@@ -15,6 +15,7 @@
   landing: '2004-06-21T15:14:00Z'
   launch_nation: US
   destination: suborbital
+  launch_site: mojave
   sector: commercial
   crew_up: [mike-melvill]
   crew_down: [mike-melvill]
@@ -25,6 +26,7 @@
   landing: '2004-09-29T15:34:00Z'
   launch_nation: US
   destination: suborbital
+  launch_site: mojave
   sector: commercial
   crew_up: [mike-melvill]
   crew_down: [mike-melvill]
@@ -35,6 +37,7 @@
   landing: '2004-10-04T15:13:00Z'
   launch_nation: US
   destination: suborbital
+  launch_site: mojave
   sector: commercial
   crew_up: [brian-binnie]
   crew_down: [brian-binnie]

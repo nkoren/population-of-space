@@ -5,6 +5,7 @@
   landing: '1962-02-20T19:43:02Z'
   launch_nation: US
   destination: free-flying
+  inclination: 32.5
   sector: government
   crew_up: [john-glenn]
   crew_down: [john-glenn]
@@ -15,6 +16,7 @@
   landing: '1962-05-24T17:41:21Z'
   launch_nation: US
   destination: free-flying
+  inclination: 32.5
   sector: government
   crew_up: [scott-carpenter]
   crew_down: [scott-carpenter]
@@ -25,6 +27,7 @@
   landing: '1962-08-15T06:52:00Z'
   launch_nation: RU
   destination: free-flying
+  inclination: 65.0
   sector: government
   crew_up: [andriyan-nikolayev]
   crew_down: [andriyan-nikolayev]
@@ -35,6 +38,7 @@
   landing: '1962-08-15T06:59:00Z'
   launch_nation: RU
   destination: free-flying
+  inclination: 65.0
   sector: government
   crew_up: [pavel-popovich]
   crew_down: [pavel-popovich]
@@ -45,6 +49,7 @@
   landing: '1962-10-03T21:28:22Z'
   launch_nation: US
   destination: free-flying
+  inclination: 32.5
   sector: government
   crew_up: [wally-schirra]
   crew_down: [wally-schirra]

@@ -15,6 +15,7 @@
   landing: '2022-03-31T14:07:59Z'
   launch_nation: US
   destination: suborbital
+  launch_site: west-texas
   sector: commercial
   crew_up: [marty-allen, sharon-hagle, marc-hagle, jim-kitchen, george-nield, gary-lai]
   crew_down: [marty-allen, sharon-hagle, marc-hagle, jim-kitchen, george-nield, gary-lai]
@@ -45,6 +46,7 @@
   landing: '2022-06-04T13:35:00Z'
   launch_nation: US
   destination: suborbital
+  launch_site: west-texas
   sector: commercial
   crew_up: [evan-dick, katya-echazarreta, hamish-harding, victor-correa-hespanha, list-of-survivor-contestants-jaison-robinson,
     victor-vescovo]
@@ -67,6 +69,7 @@
   landing: '2022-08-04T14:06:00Z'
   launch_nation: US
   destination: suborbital
+  launch_site: west-texas
   sector: commercial
   crew_up: [dude-perfect, m-c3-a1rio-ferreira, vanessa-o-27brien, sara-sabry, clint-kelly-iii, steve-young]
   crew_down: [dude-perfect, m-c3-a1rio-ferreira, vanessa-o-27brien, sara-sabry, clint-kelly-iii, steve-young]

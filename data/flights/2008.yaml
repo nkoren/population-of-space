@@ -45,6 +45,7 @@
   landing: '2008-09-28T09:37:00Z'
   launch_nation: CN
   destination: free-flying
+  inclination: 42.4
   sector: government
   crew_up: [zhai-zhigang, liu-boming, jing-haipeng]
   crew_down: [zhai-zhigang, liu-boming, jing-haipeng]

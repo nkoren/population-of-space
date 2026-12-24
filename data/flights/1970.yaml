@@ -15,6 +15,7 @@
   landing: '1970-06-19T11:58:55Z'
   launch_nation: RU
   destination: free-flying
+  inclination: 51.7
   sector: government
   crew_up: [andriyan-nikolayev, vitaly-sevastyanov]
   crew_down: [andriyan-nikolayev, vitaly-sevastyanov]

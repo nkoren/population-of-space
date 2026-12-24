@@ -5,6 +5,7 @@
   landing: '2026-01-21T16:35:47Z'
   launch_nation: US
   destination: suborbital
+  launch_site: west-texas
   sector: commercial
   crew_up: [tim-drexler, linda-edwards, alain-fernandez, alberto-gutierrez, jim-hendren, laura-stiles]
   crew_down: [tim-drexler, linda-edwards, alain-fernandez, alberto-gutierrez, jim-hendren, laura-stiles]

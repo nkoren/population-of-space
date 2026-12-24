@@ -25,6 +25,7 @@
   landing: '2013-06-26T00:07:00Z'
   launch_nation: CN
   destination: tiangong
+  inclination: 42.8
   sector: government
   crew_up: [nie-haisheng, zhang-xiaoguang, wang-yaping]
   crew_down: [nie-haisheng, zhang-xiaoguang, wang-yaping]

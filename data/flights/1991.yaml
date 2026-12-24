@@ -5,6 +5,7 @@
   landing: '1991-04-11T13:55:29Z'
   launch_nation: US
   destination: free-flying
+  inclination: 28.5
   sector: government
   crew_up: [steven-r-nagel, jerry-l-ross, kenneth-d-cameron, linda-m-godwin, jerome-apt]
   crew_down: [steven-r-nagel, jerry-l-ross, kenneth-d-cameron, linda-m-godwin, jerome-apt]
@@ -15,6 +16,7 @@
   landing: '1991-05-06T18:55:37Z'
   launch_nation: US
   destination: free-flying
+  inclination: 57.0
   sector: government
   crew_up: [guion-bluford, michael-coats, l-blaine-hammond, gregory-j-harbaugh, donald-r-mcmonagle, charles-l-veach, richard-hieb]
   crew_down: [guion-bluford, michael-coats, l-blaine-hammond, gregory-j-harbaugh, donald-r-mcmonagle, charles-l-veach, richard-hieb]
@@ -35,6 +37,7 @@
   landing: '1991-06-14T15:39:11Z'
   launch_nation: US
   destination: free-flying
+  inclination: 39.0
   sector: government
   crew_up: [rhea-seddon, bryan-d-o-27connor, james-p-bagian, sidney-m-gutierrez, tamara-e-jernigan, f-drew-gaffney, millie-hughes-fulford]
   crew_down: [rhea-seddon, bryan-d-o-27connor, james-p-bagian, sidney-m-gutierrez, tamara-e-jernigan, f-drew-gaffney, millie-hughes-fulford]
@@ -45,6 +48,7 @@
   landing: '1991-08-11T12:23:25Z'
   launch_nation: US
   destination: free-flying
+  inclination: 28.5
   sector: government
   crew_up: [shannon-lucid, john-e-blaha, james-c-adamson, g-david-low, michael-a-baker]
   crew_down: [shannon-lucid, john-e-blaha, james-c-adamson, g-david-low, michael-a-baker]
@@ -55,6 +59,7 @@
   landing: '1991-09-18T07:38:42Z'
   launch_nation: US
   destination: free-flying
+  inclination: 57.0
   sector: government
   crew_up: [james-buchli, john-oliver-creighton, mark-n-brown, charles-d-gemar, kenneth-s-reightler-jr]
   crew_down: [james-buchli, john-oliver-creighton, mark-n-brown, charles-d-gemar, kenneth-s-reightler-jr]
@@ -75,6 +80,7 @@
   landing: '1991-12-01T22:34:12Z'
   launch_nation: US
   destination: free-flying
+  inclination: 28.5
   sector: government
   crew_up: [story-musgrave, frederick-d-gregory, terence-t-henricks, james-s-voss, mario-runco-jr, thomas-j-hennen]
   crew_down: [story-musgrave, frederick-d-gregory, terence-t-henricks, james-s-voss, mario-runco-jr, thomas-j-hennen]

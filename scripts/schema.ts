@@ -12,6 +12,8 @@ const partialDate = z.string().regex(/^\d{4}(-\d{2}(-\d{2})?)?$/, 'must be YYYY,
 const isoDateTime = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/, 'must be YYYY-MM-DDTHH:MM:SSZ (UTC)');
+/** Angle of an orbit to the equator, in degrees. */
+const inclination = z.number().min(0).max(180);
 const nationCode = z.string().regex(/^[A-Z]{2}$/, 'must be an ISO 3166-1 alpha-2 code');
 
 export const NationSchema = z.object({
@@ -24,6 +26,16 @@ export const DestinationSchema = z.object({
   id: slug,
   name: z.string().min(1),
   description: z.string().optional(),
+  /** Of a station's orbit; its crews take it from here. */
+  inclination: inclination.optional(),
+});
+
+export const LaunchSiteSchema = z.object({
+  id: slug,
+  name: z.string().min(1),
+  lat: z.number().min(-90).max(90),
+  lon: z.number().min(-180).max(180),
+  note: z.string().optional(),
 });
 
 export const PersonSchema = z.object({
@@ -44,6 +56,10 @@ export const FlightSchema = z.object({
   landing: isoDateTime.nullable(),
   launch_nation: nationCode,
   destination: slug,
+  /** Of the flight's own orbit, where it did not go to a station (or the station it went to flew at another angle). */
+  inclination: inclination.optional(),
+  /** Where a suborbital flight set off from. */
+  launch_site: slug.optional(),
   sector: z.enum(['government', 'commercial']),
   crew_up: z.array(slug),
   crew_down: z.array(slug),
@@ -53,5 +69,6 @@ export const FlightSchema = z.object({
 
 export type Nation = z.infer<typeof NationSchema>;
 export type Destination = z.infer<typeof DestinationSchema>;
+export type LaunchSite = z.infer<typeof LaunchSiteSchema>;
 export type Person = z.infer<typeof PersonSchema>;
 export type Flight = z.infer<typeof FlightSchema>;

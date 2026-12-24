@@ -5,6 +5,7 @@
   landing: '2002-03-12T09:33:00Z'
   launch_nation: US
   destination: free-flying
+  inclination: 28.5
   sector: government
   crew_up: [scott-altman, duane-g-carey, john-m-grunsfeld, nancy-j-currie-gregg, richard-m-linnehan, james-h-newman, mike-massimino]
   crew_down: [scott-altman, duane-g-carey, john-m-grunsfeld, nancy-j-currie-gregg, richard-m-linnehan, james-h-newman, mike-massimino]
