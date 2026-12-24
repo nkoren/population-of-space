@@ -48,7 +48,7 @@
 <div class="top">
   <ul>
     <li><svg width="34" height="12" aria-hidden="true"><path d="M1 6h32" stroke="var(--ink-2)" stroke-width="1.5" /></svg>Youngest to oldest</li>
-    <li><svg width="34" height="12" aria-hidden="true"><path d="M4 6h26" stroke="#f18d2a" stroke-width="7" stroke-linecap="round" /></svg>Middle half</li>
+    <li><svg width="34" height="12" aria-hidden="true"><path d="M4 6h26" stroke={lens.cat('40s').color} stroke-width="7" stroke-linecap="round" /></svg>Middle half</li>
     <li><svg width="14" height="12" aria-hidden="true"><circle cx="7" cy="6" r="4" fill="#fff" /></svg>Median</li>
   </ul>
   <label class="check"><input type="checkbox" bind:checked={suborbital} /> Include suborbital flights</label>
