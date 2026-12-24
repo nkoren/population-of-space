@@ -4,7 +4,7 @@
   launch: '1979-02-25T11:53:49Z'
   landing: '1979-06-13T16:18:26Z'
   launch_nation: RU
-  destination: salyut-mir
+  destination: salyut-6
   sector: government
   crew_up: [valery-ryumin, vladimir-lyakhov]
   crew_down: []
@@ -26,7 +26,7 @@
   launch: '1979-06-06T18:12:41Z'
   landing: '1979-08-19T12:29:26Z'
   launch_nation: RU
-  destination: salyut-mir
+  destination: salyut-6
   sector: government
   crew_up: []
   crew_down: [valery-ryumin, vladimir-lyakhov]

@@ -15,7 +15,7 @@
   launch: '1993-01-24T05:58:05Z'
   landing: '1993-07-22T06:41:50Z'
   launch_nation: RU
-  destination: salyut-mir
+  destination: mir
   sector: government
   crew_up: [gennady-manakov, aleksandr-poleshchuk]
   crew_down: [gennady-manakov, aleksandr-poleshchuk, jean-pierre-haigner-c3-a9]
@@ -58,7 +58,7 @@
   launch: '1993-07-01T14:32:58Z'
   landing: '1994-01-14T08:18:20Z'
   launch_nation: RU
-  destination: salyut-mir
+  destination: mir
   sector: government
   crew_up: [aleksandr-serebrov, vasily-tsibliyev, jean-pierre-haigner-c3-a9]
   crew_down: [aleksandr-serebrov, vasily-tsibliyev]

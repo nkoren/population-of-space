@@ -10,7 +10,41 @@
   description: Crewed flights to the Moon (Apollo, Artemis).
 - id: salyut-mir
   name: Salyut / Mir
-  description: 'Soviet and Russian space stations: Salyut 1-7 and Mir.'
+  description: 'Soviet and Russian space stations: Salyut 1-7 and Mir. Flights go to one of the stations below; this is the group they are counted in.'
+- id: salyut-1
+  name: Salyut 1
+  description: The first space station (1971). One crew lived aboard, that of Soyuz 11.
+  group: salyut-mir
+  inclination: 51.6
+- id: salyut-3
+  name: Salyut 3
+  description: A military Almaz station (1974-75), home to one crew. Salyut 2 failed before anyone could visit.
+  group: salyut-mir
+  inclination: 51.6
+- id: salyut-4
+  name: Salyut 4
+  description: A civilian station (1974-77), home to two crews.
+  group: salyut-mir
+  inclination: 51.6
+- id: salyut-5
+  name: Salyut 5
+  description: The last military Almaz station with a crew (1976-77), home to two.
+  group: salyut-mir
+  inclination: 51.6
+- id: salyut-6
+  name: Salyut 6
+  description: The first station with two docking ports (1977-82), so crews could be visited and resupplied.
+  group: salyut-mir
+  inclination: 51.6
+- id: salyut-7
+  name: Salyut 7
+  description: The last Salyut (1982-91), crewed until 1986.
+  group: salyut-mir
+  inclination: 51.6
+- id: mir
+  name: Mir
+  description: The first modular station (1986-2001), crewed until June 2000.
+  group: salyut-mir
   inclination: 51.6
 - id: skylab
   name: Skylab

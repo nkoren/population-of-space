@@ -15,7 +15,7 @@
   launch: '1982-05-13T09:58:05Z'
   landing: '1982-08-27T15:04:16Z'
   launch_nation: RU
-  destination: salyut-mir
+  destination: salyut-7
   sector: government
   crew_up: [valentin-lebedev, anatoly-berezovoy]
   crew_down: [leonid-popov, aleksandr-serebrov, svetlana-savitskaya]
@@ -25,7 +25,7 @@
   launch: '1982-06-24T16:29:48Z'
   landing: '1982-07-02T14:20:40Z'
   launch_nation: RU
-  destination: salyut-mir
+  destination: salyut-7
   sector: government
   crew_up: [vladimir-dzhanibekov, aleksandr-ivanchenkov, jean-loup-chr-c3-a9tien]
   crew_down: [vladimir-dzhanibekov, aleksandr-ivanchenkov, jean-loup-chr-c3-a9tien]
@@ -46,7 +46,7 @@
   launch: '1982-08-19T17:11:52Z'
   landing: '1982-12-10T19:02:36Z'
   launch_nation: RU
-  destination: salyut-mir
+  destination: salyut-7
   sector: government
   crew_up: [leonid-popov, aleksandr-serebrov, svetlana-savitskaya]
   crew_down: [valentin-lebedev, anatoly-berezovoy]

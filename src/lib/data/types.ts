@@ -12,6 +12,8 @@ export interface Destination {
   description?: string;
   /** degrees, for a station */
   inclination?: number;
+  /** the destination it is counted under in the Location breakdown, if not itself */
+  group?: string;
 }
 export interface LaunchSite {
   id: string;
@@ -36,6 +38,8 @@ export interface Flight {
   landing: string | null;
   launch_nation: string;
   destination: string;
+  /** when the crew it took up left one station for another, in order */
+  moves?: { at: string; to: string }[];
   /** degrees; a station's crew takes the station's unless the flight has its own */
   inclination?: number;
   /** launch site id, for suborbital flights */
@@ -68,6 +72,8 @@ export interface Stay {
   person: Person;
   up: Flight;
   down: Flight | null;
+  /** where the flight up was headed, as the Location breakdown counts it: a destination or its group */
+  location: string;
   /** ms since epoch */
   start: number;
   /** ms since epoch; clipped to dataEnd if still in space */

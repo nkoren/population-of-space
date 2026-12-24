@@ -4,7 +4,7 @@
   launch: '1999-02-20T04:18:01Z'
   landing: '1999-08-28T00:34:20Z'
   launch_nation: RU
-  destination: salyut-mir
+  destination: mir
   sector: government
   crew_up: [viktor-afanasyev, jean-pierre-haigner-c3-a9, ivan-bella]
   crew_down: [viktor-afanasyev, jean-pierre-haigner-c3-a9, sergey-avdeev]

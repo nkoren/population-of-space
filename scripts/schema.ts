@@ -28,6 +28,8 @@ export const DestinationSchema = z.object({
   description: z.string().optional(),
   /** Of a station's orbit; its crews take it from here. */
   inclination: inclination.optional(),
+  /** Another destination that this one is counted under in the Location breakdown. */
+  group: slug.optional(),
 });
 
 export const LaunchSiteSchema = z.object({
@@ -56,6 +58,8 @@ export const FlightSchema = z.object({
   landing: isoDateTime.nullable(),
   launch_nation: nationCode,
   destination: slug,
+  /** Later moves of the crew it took up from one station to another: when they left, and for where. */
+  moves: z.array(z.object({ at: isoDateTime, to: slug })).min(1).optional(),
   /** Of the flight's own orbit, where it did not go to a station (or the station it went to flew at another angle). */
   inclination: inclination.optional(),
   /** Where a suborbital flight set off from. */
