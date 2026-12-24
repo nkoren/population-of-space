@@ -9,6 +9,8 @@
   import Deck from './Deck.svelte';
   import Flag from './Flag.svelte';
   import Globe from './Globe.svelte';
+  import Speed from './Speed.svelte';
+  import { PLAY, speed } from './speed.svelte';
   import { Travel } from './travel.svelte';
 
   interface Props {
@@ -45,11 +47,12 @@
     (v) => (t = v),
   );
   $effect(() => () => clock.stop());
+  /** Years per second. At 1× the whole span takes under a minute, whatever its length. */
+  const top = () => Math.max(0.12, Math.min(PLAY, (to - from) / YEAR / 45)) * speed.rate;
   function play() {
     if (clock.playing) return clock.pause();
     if (at >= to - DAY) clock.set(from);
-    // The whole span takes under a minute, whatever its length.
-    clock.to(to, { top: Math.max(0.12, Math.min(1.4, (to - from) / YEAR / 45)), play: true });
+    clock.to(to, { top: top(), play: true });
   }
   const iso = (v: number) => new Date(v).toISOString().slice(0, 10);
   /** To the next launch or landing. */
@@ -98,6 +101,7 @@
       <button class="btn step" onclick={() => step(1)} aria-label="Next launch or landing">
         <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="m5 2 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
       </button>
+      <Speed onpick={() => clock.pace(top())} />
       <input type="date" aria-label="Go to a date" min={iso(Math.max(T0, from))} max={iso(to)} value={iso(at)} onchange={(e) => e.currentTarget.value && clock.set(Math.max(from, Math.min(to, Date.parse(`${e.currentTarget.value}T12:00:00Z`))))} />
     </div>
     <Deck {lens} {stays} t={at} {from} {to} {marks} {highlight} height={96} onplay={play} onseek={(v) => clock.set(v)} />
@@ -209,7 +213,7 @@
   }
   .bar {
     display: grid;
-    grid-template-columns: auto auto auto;
+    grid-template-columns: repeat(4, auto);
     gap: 8px;
     align-items: center;
     justify-items: start;

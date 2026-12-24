@@ -1,7 +1,7 @@
 // The date a view shows, as something that travels: towards a goal, for as long as it takes at a
 // speed the eye can follow. The view owns the date; this moves it.
 import { YEAR, still } from '$lib/data/time';
-import { TOP, brake, plan } from './run';
+import { TOP, halt, plan, retime, type Run } from './run';
 
 export class Travel {
   /** Where the date is heading, or where it rests. */
@@ -33,10 +33,13 @@ export class Travel {
   }
   /** Runs to a date, carrying on from whatever speed it has. */
   to(goal: number, { top = TOP, skip = false, play = false } = {}) {
-    cancelAnimationFrame(this.#raf);
     const from = this.#read();
     if (still || (goal === from && !this.#speed)) return this.set(goal);
-    const run = plan(goal - from, this.#speed, top, skip);
+    this.#go(goal, plan(goal - from, this.#speed, top, skip), play);
+  }
+  #go(goal: number, run: Run, play: boolean) {
+    cancelAnimationFrame(this.#raf);
+    const from = this.#read();
     this.goal = goal;
     this.playing = play;
     this.moving = true;
@@ -54,7 +57,13 @@ export class Travel {
   }
   /** Slows to a stop close to here. */
   pause() {
-    this.to(this.#read() + brake(this.#speed));
+    const run = halt(this.#speed);
+    this.#go(this.#read() + run.at(run.time)[0], run, false);
+  }
+  /** Plays on at another speed, in years per second. */
+  pace(top: number) {
+    const run = this.playing && retime(this.goal - this.#read(), this.#speed, top);
+    if (run) this.#go(this.goal, run, true);
   }
   /** Drops everything. The date stays where it is. */
   stop() {

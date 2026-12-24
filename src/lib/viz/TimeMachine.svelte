@@ -14,6 +14,8 @@
   import type { Dataset, Stay } from '$lib/data/types';
   import { fmtDate } from '$lib/format';
   import Deck from './Deck.svelte';
+  import Speed from './Speed.svelte';
+  import { PLAY, speed } from './speed.svelte';
   import { Travel } from './travel.svelte';
 
   export interface Scene {
@@ -68,7 +70,7 @@
   let t = $state(steps[0].t);
   const clock = new Travel(
     () => t,
-    (v) => (t = v),
+    (v) => (t = Math.min(END, v)),
   );
   $effect(() => () => clock.stop());
   const era = $derived(eraAt(t));
@@ -101,7 +103,7 @@
   function play() {
     if (clock.playing) return clock.pause();
     if (t >= END - DAY) seek(T0);
-    clock.to(END, { top: 1.4, play: true });
+    clock.to(END, { top: PLAY * speed.rate, play: true });
   }
 
   // ---- the span on show: one era, or everything
@@ -157,6 +159,7 @@
         <button class="play" onclick={play} aria-label={clock.playing ? 'Pause' : 'Play from this date'}>
           <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d={clock.playing ? 'M2 1h3.5v12H2zM8.5 1H12v12H8.5z' : 'M2.5 1l10 6-10 6z'} fill="currentColor" /></svg>
         </button>
+        <Speed onpick={() => clock.pace(PLAY * speed.rate)} />
         <div class="eras scroll-x" bind:this={pills}>
           {#each eras as e (e.id)}
             <button class:on={!whole && era.id === e.id} onclick={() => ((whole = false), jump(e.id))}>{e.name}</button>
@@ -268,12 +271,12 @@
   .eras button {
     flex: none;
     height: 34px;
-    padding: 0 12px;
+    padding: 0 8px;
     border: 0;
     border-radius: 8px;
     background: none;
     color: var(--ink-2);
-    font-size: 0.86rem;
+    font-size: 0.82rem;
     font-weight: 500;
   }
   .eras button:hover {
