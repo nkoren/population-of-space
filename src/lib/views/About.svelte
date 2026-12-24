@@ -56,6 +56,11 @@
     <p>
       Most photographs are from the NASA Image and Video Library (public domain) and the China Manned Space Engineering Office via Wikimedia Commons (CC BY 4.0). Every image is credited on the page it appears on. The maps are drawn from Natural Earth (public domain). Behind this page: {PHOTO.credit}.
     </p>
+
+    <h2>Contact</h2>
+    <p>
+      Corrections, questions and suggestions are welcome at <a href="mailto:hello@populationofspace.com">hello@populationofspace.com</a>.
+    </p>
   </div>
 </div>
 
