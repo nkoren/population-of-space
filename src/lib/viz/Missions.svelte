@@ -2,11 +2,12 @@
   /**
    * Every crewed launch, one dot per seat, coloured by the lens. By year the missions stack into
    * columns; by length each drifts to how long it flew. The table lists the crews.
+   * Suborbital flights stack on top of the year's others, so showing or hiding them moves nothing else.
    */
   import { untrack } from 'svelte';
   import { cubicInOut } from 'svelte/easing';
   import type { Lens } from '$lib/data/lens';
-  import { T0, still, yearOf } from '$lib/data/time';
+  import { T0, orbital, still, yearOf } from '$lib/data/time';
   import type { Dataset, FlightStats, Stay } from '$lib/data/types';
   import { fmtDate, fmtDays, fmtInt } from '$lib/format';
   import Flag from './Flag.svelte';
@@ -15,7 +16,9 @@
 
   interface Props {
     ds: Dataset;
+    /** Every seat that may be shown, whether or not suborbital flights are. */
     stays: Stay[];
+    suborbital?: boolean;
     lens: Lens;
     highlight?: string | null;
     from?: number;
@@ -25,7 +28,7 @@
     /** Least height of the plot; a tall year may need more. */
     height?: number;
   }
-  let { ds, stays, lens, highlight = null, from = T0, to, mode = $bindable('year'), table = $bindable(false), height }: Props = $props();
+  let { ds, stays, suborbital = true, lens, highlight = null, from = T0, to, mode = $bindable('year'), table = $bindable(false), height }: Props = $props();
   const end = $derived(to ?? ds.dataEnd);
 
   interface Seat {
@@ -37,9 +40,12 @@
     x1: number;
     y1: number;
     r: number;
+    r0: number;
+    r1: number;
   }
   interface Mission {
     f: FlightStats;
+    hop: boolean;
     seats: Seat[];
     /** Box around the seats, for the outline and the pointer. */
     box: [number, number, number, number];
@@ -50,13 +56,14 @@
   const missions = $derived.by(() => {
     const by = new Map<string, Seat[]>();
     for (const s of stays) {
-      const seat = known.get(s) ?? { s, x: NaN, y: NaN, x0: 0, y0: 0, x1: 0, y1: 0, r: 3 };
+      const seat = known.get(s) ?? { s, x: NaN, y: NaN, x0: 0, y0: 0, x1: 0, y1: 0, r: 3, r0: 0, r1: 3 };
       known.set(s, seat);
       (by.get(s.up.id) ?? by.set(s.up.id, []).get(s.up.id)!).push(seat);
     }
-    return [...by].map(([id, seats]): Mission => ({ f: stats.get(id)!, seats: seats.sort((a, b) => lens.rank(lens.key(a.s)) - lens.rank(lens.key(b.s))), box: [0, 0, 0, 0] })).sort((a, b) => a.f.launch - b.f.launch);
+    return [...by].map(([id, seats]): Mission => ({ f: stats.get(id)!, hop: !orbital(seats[0].s), seats: seats.sort((a, b) => lens.rank(lens.key(a.s)) - lens.rank(lens.key(b.s))), box: [0, 0, 0, 0] })).sort((a, b) => a.f.launch - b.f.launch);
   });
-  const seats = $derived(missions.reduce((a, m) => a + m.seats.length, 0));
+  const shown = $derived(missions.filter((m) => suborbital || !m.hop));
+  const seats = $derived(shown.reduce((a, m) => a + m.seats.length, 0));
 
   let W = $state(0);
   let H = $state(460);
@@ -79,11 +86,11 @@
         m.seats.forEach((s, i) => {
           // The crew gathers around the mission's own point.
           const d = m.seats.length === 1 ? 0 : r * 1.7 * Math.sqrt(i + 0.35);
-          [s.x1, s.y1, s.r] = [x + d * Math.cos(i * 2.4), Y(m.f.duration) + d * Math.sin(i * 2.4), r];
+          [s.x1, s.y1, s.r1] = [x + d * Math.cos(i * 2.4), Y(m.f.duration) + d * Math.sin(i * 2.4), r];
         });
       }
     } else {
-      // Two seats abreast, missions stacked in launch order.
+      // Two seats abreast, missions stacked in launch order, the suborbital ones last.
       const across = col > 30 ? 4 : col > 21 ? 3 : 2;
       const step = Math.min(9.5, (col - 4) / across);
       const tall = new Map<number, number>();
@@ -91,17 +98,18 @@
       for (const m of missions) tall.set(yearOf(m.f.launch), (tall.get(yearOf(m.f.launch)) ?? 0) + rows(m) * step + 4);
       H = Math.max(height ?? (W < 1000 ? 380 : 420), Math.max(0, ...tall.values()) + 44);
       const floor = new Map<number, number>();
-      for (const m of missions) {
+      for (const m of [...missions].sort((a, b) => Number(a.hop) - Number(b.hop))) {
         const y = yearOf(m.f.launch);
         const base = floor.get(y) ?? H - 32;
         const x = L + (y - y0 + 0.5) * col;
-        m.seats.forEach((s, i) => ([s.x1, s.y1, s.r] = [x + ((i % across) - (across - 1) / 2) * step, base - (Math.floor(i / across) + 0.5) * step, step * 0.4]));
+        m.seats.forEach((s, i) => ([s.x1, s.y1, s.r1] = [x + ((i % across) - (across - 1) / 2) * step, base - (Math.floor(i / across) + 0.5) * step, step * 0.4]));
         floor.set(y, base - rows(m) * step - 4);
       }
     }
     for (const m of missions) {
-      const p = m.seats[0].r + 2;
+      const p = m.seats[0].r1 + 2;
       m.box = [Math.min(...m.seats.map((s) => s.x1)) - p, Math.min(...m.seats.map((s) => s.y1)) - p, Math.max(...m.seats.map((s) => s.x1)) + p, Math.max(...m.seats.map((s) => s.y1)) + p];
+      if (m.hop && !suborbital) for (const s of m.seats) s.r1 = 0;
     }
   }
 
@@ -130,13 +138,14 @@
     }
     const paths = new Map<string, Path2D>();
     for (const m of missions) {
-      if (settled && mode === 'year') {
+      if (settled && mode === 'year' && (suborbital || !m.hop)) {
         ctx.fillStyle = m === hover ? 'rgba(255,255,255,0.28)' : 'rgba(255,255,255,0.07)';
         ctx.beginPath();
         ctx.roundRect(m.box[0], m.box[1], m.box[2] - m.box[0], m.box[3] - m.box[1], 4);
         ctx.fill();
       }
       for (const s of m.seats) {
+        if (s.r < 0.1) continue;
         const k = lens.key(s.s);
         const p = paths.get(k) ?? paths.set(k, new Path2D()).get(k)!;
         p.moveTo(s.x + s.r, s.y);
@@ -161,7 +170,7 @@
   let busy = false;
   let lastW = 0;
   $effect(() => {
-    void [missions, mode, from, end, height];
+    void [missions, suborbital, mode, from, end, height];
     if (!W || table) return;
     untrack(() => {
       hover = null;
@@ -170,8 +179,8 @@
       lastW = W;
       for (const m of missions)
         for (const s of m.seats) {
-          if (Number.isNaN(s.x)) [s.x, s.y] = [s.x1, H - 32];
-          [s.x0, s.y0] = [s.x, s.y];
+          if (Number.isNaN(s.x)) [s.x, s.y, s.r] = [s.x1, s.r1 ? H - 32 : s.y1, s.r1];
+          [s.x0, s.y0, s.r0] = [s.x, s.y, s.r];
         }
       const t0 = performance.now();
       busy = true;
@@ -183,7 +192,7 @@
             const p = Math.max(0, Math.min(1, (e - 0.35 * (s.x1 / W)) / 0.8));
             if (p < 1) busy = true;
             const q = cubicInOut(p);
-            [s.x, s.y] = [s.x0 + (s.x1 - s.x0) * q, s.y0 + (s.y1 - s.y0) * q];
+            [s.x, s.y, s.r] = [s.x0 + (s.x1 - s.x0) * q, s.y0 + (s.y1 - s.y0) * q, s.r0 + (s.r1 - s.r0) * q];
           }
         draw(!busy);
         if (busy) raf = requestAnimationFrame(tick);
@@ -202,7 +211,7 @@
     const [x, y] = [e.clientX - r.left, e.clientY - r.top];
     let best: Mission | null = null;
     let d = 9;
-    for (const m of missions) {
+    for (const m of shown) {
       const gap = Math.hypot(Math.max(m.box[0] - x, 0, x - m.box[2]), Math.max(m.box[1] - y, 0, y - m.box[3]));
       const centre = Math.hypot((m.box[0] + m.box[2]) / 2 - x, (m.box[1] + m.box[3]) / 2 - y) * 0.01;
       if (gap + centre < d) [d, best] = [gap + centre, m];
@@ -218,7 +227,7 @@
     const q = query.trim().toLowerCase();
     const has = (f: FlightStats) => f.flight.name.toLowerCase().includes(q) || [...f.crewUp, ...f.crewDown].some((p) => p.name.toLowerCase().includes(q));
     const val = (f: FlightStats) => (sort.col === 'crew' ? f.crewUp.length : f[sort.col]);
-    return missions.map((m) => m.f).filter((f) => !q || has(f)).sort((a, b) => sort.dir * (val(a) - val(b)));
+    return shown.map((m) => m.f).filter((f) => !q || has(f)).sort((a, b) => sort.dir * (val(a) - val(b)));
   });
   const nation = (c: string) => ds.nationByCode.get(c)?.name ?? c;
 </script>
@@ -236,7 +245,7 @@
   {#if table}
     <input type="search" placeholder="Mission or crew member" aria-label="Search missions and crews" bind:value={query} />
   {/if}
-  <span class="count">{fmtInt(table ? list.length : missions.length)} missions{table ? '' : `, ${fmtInt(seats)} seats`}</span>
+  <span class="count">{fmtInt(table ? list.length : shown.length)} missions{table ? '' : `, ${fmtInt(seats)} seats`}</span>
 </div>
 
 {#if table}
@@ -295,7 +304,7 @@
       </div>
     {/snippet}
   </Swipe>
-  <p class="hint">{mode === 'year' ? 'Each block is one mission and each dot one seat, stacked in launch order.' : 'Each cluster is one mission, placed by launch date and time from launch to landing.'}</p>
+  <p class="hint">{mode === 'year' ? `Each block is one mission and each dot one seat, stacked in launch order${suborbital ? ', suborbital flights last' : ''}.` : 'Each cluster is one mission, placed by launch date and time from launch to landing.'}</p>
 {/if}
 
 <style>

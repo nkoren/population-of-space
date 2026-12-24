@@ -1,11 +1,11 @@
 <script lang="ts">
   /**
    * Shares of each year, on a choice of three measures. Every category stacked to 100%, or one of
-   * them on its own from zero.
+   * them on its own from zero. Suborbital flights are left out of counts of people unless asked for.
    */
   import type { Lens } from '$lib/data/lens';
   import { DAY } from '$lib/data/load';
-  import { T0, still, yearOf } from '$lib/data/time';
+  import { T0, orbital, still, yearOf } from '$lib/data/time';
   import type { Dataset, Stay } from '$lib/data/types';
   import { fmtDays, fmtInt, fmtPct } from '$lib/format';
   import Key from './Key.svelte';
@@ -24,6 +24,8 @@
     measure?: 'time' | 'seats' | 'debut';
   }
   let { ds, stays, lens, focus = $bindable(null), legend = true, from = T0, to, measure = $bindable('time') }: Props = $props();
+  let choice = $state<boolean | null>(null);
+  const suborbital = $derived(choice ?? measure === 'time');
   const Y0 = $derived(yearOf(from));
   const Y1 = $derived(yearOf((to ?? ds.dataEnd) - 1));
   const n = $derived(Y1 - Y0 + 1);
@@ -38,13 +40,18 @@
   const tables = $derived.by(() => {
     const blank = () => Array.from({ length: n }, () => new Array<number>(cats.length).fill(0));
     const [time, seats, debut] = [blank(), blank(), blank()];
+    const been = new Set<string>();
     for (const s of stays) {
+      const count = choice || orbital(s);
+      const debuts = count && !been.has(s.person.id);
+      if (count) been.add(s.person.id);
       const k = lens.rank(lens.key(s));
       const y = yearOf(s.start) - Y0;
       if (y >= 0 && y < n) {
-        seats[y][k]++;
-        if (s.nth === 1) debut[y][k]++;
+        if (count) seats[y][k]++;
+        if (debuts) debut[y][k]++;
       }
+      if (choice === false && !count) continue;
       for (let i = Math.max(0, y); i <= Math.min(n - 1, yearOf(s.end) - Y0); i++) {
         const o = Math.min(s.end, Date.UTC(Y0 + i + 1, 0, 1)) - Math.max(s.start, Date.UTC(Y0 + i, 0, 1));
         if (o > 0) time[i][k] += o / DAY;
@@ -103,6 +110,7 @@
   <div class="seg" role="group" aria-label="Measure">
     {#each MEASURES as q (q.id)}<button class:on={measure === q.id} aria-pressed={measure === q.id} onclick={() => (measure = q.id)}>{q.label}</button>{/each}
   </div>
+  <label class="check"><input type="checkbox" bind:checked={() => suborbital, (v) => (choice = v)} /> Suborbital flights</label>
   {#if legend}
     <Key lens={present} picked={focus === null ? [] : [focus]} bind:highlight={lit} onpick={(k) => (focus = focus === k ? null : k)} label="Show one on its own" />
   {/if}

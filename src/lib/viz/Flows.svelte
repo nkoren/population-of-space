@@ -5,11 +5,11 @@
   import { NATION_COLORS, OTHER } from '$lib/data/dimensions';
   import { lensFor } from '$lib/data/lens';
   import { still, yearOf } from '$lib/data/time';
-  import type { Dataset } from '$lib/data/types';
+  import type { Dataset, Stay } from '$lib/data/types';
   import { fmtInt } from '$lib/format';
   import Flag from './Flag.svelte';
 
-  let { ds }: { ds: Dataset } = $props();
+  let { ds, stays }: { ds: Dataset; stays: Stay[] } = $props();
   // svelte-ignore state_referenced_locally
   const data = ds;
   const lens = lensFor(data, 'nationality');
@@ -24,7 +24,7 @@
   const counts = (k: number) => {
     const [a, b] = SPANS[k];
     const n = new Array(nations.length * rockets.length).fill(0);
-    for (const s of data.stays) {
+    for (const s of stays) {
       const y = yearOf(s.start);
       if (y >= a && y <= b) n[nations.indexOf(lens.key(s)) * rockets.length + rockets.indexOf(s.up.launch_nation)]++;
     }

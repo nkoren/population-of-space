@@ -51,6 +51,15 @@
       stays,
     }));
 
+  // Counts of people leave out suborbital flights until the reader asks for them. The map also adds
+  // up time, which takes them in.
+  let suborbital = $state(false);
+  let mapped = $state<boolean | null>(null);
+  let sizing = $state<'people' | 'days'>('people');
+  const hops = $derived(mapped ?? sizing === 'days');
+  const reached = data.stays.filter(orbital);
+  const shown = $derived(suborbital ? data.stays : reached);
+
   // Land lights up on the globe as nations get their first person into space.
   const firsts = [...byNation].map(([code, stays]) => ({ code, t: stays[0].start })).sort((a, b) => a.t - b.t);
   const flownBy = firsts.map((_, i) => new Set(firsts.slice(0, i + 1).map((f) => f.code)));
@@ -78,7 +87,7 @@
 <Story {ds} photos={NATION_BACKDROPS} moments={NATION_MOMENTS} by="nationality">
   {#snippet title()}
     <h1>Nations in space</h1>
-    <p>People from <b>{fmtInt(firsts.length)}</b> nations have flown above 100 km, as of {fmtDate(new Date(ds.dataEnd))}.</p>
+    <p>People from <b>{fmtInt(new Set(reached.map(lens.raw)).size)}</b> nations have reached orbit, as of {fmtDate(new Date(ds.dataEnd))}.</p>
   {/snippet}
   {#snippet hero()}
     <Presence {ds} title="How long each nation now in orbit has been there without a break" rows={present} />
@@ -99,18 +108,20 @@
     <section>
       <h2>Everyone, at home</h2>
       <p class="lede">One dot per person, coloured by whose rocket first took them up.</p>
-      <div class="key"><Key lens={rocket} picked={kept ? [kept] : []} bind:highlight={lit} onpick={(k) => (kept = kept === k ? null : k)} /></div>
-      <WorldMap {ds} stays={ds.stays} lens={rocket} highlight={lit ?? kept} />
+      <div class="key"><Key lens={rocket} picked={kept ? [kept] : []} bind:highlight={lit} onpick={(k) => (kept = kept === k ? null : k)} /><label class="check"><input type="checkbox" bind:checked={() => hops, (v) => (mapped = v)} /> Suborbital flights</label></div>
+      <WorldMap {ds} stays={ds.stays} suborbital={hops} bind:sizing lens={rocket} highlight={lit ?? kept} />
     </section>
     <section>
       <h2>First flights</h2>
-      <p class="lede">Each nation’s first person in space, and every period in orbit since. Rings are suborbital flights.</p>
-      <Compare {ds} stays={ds.stays} {lens} />
+      <p class="lede">{suborbital ? 'Each nation’s first person in space, and every period in orbit since. Rings are suborbital flights.' : 'Each nation’s first person in orbit, and every period there since.'}</p>
+      <label class="check alone"><input type="checkbox" bind:checked={suborbital} /> Suborbital flights</label>
+      <Compare {ds} stays={shown} {lens} />
     </section>
     <section>
       <h2>Whose rocket</h2>
       <p class="lede">Seats by the traveller’s nationality, left, and the nation that launched them, right.</p>
-      <Flows {ds} />
+      <label class="check alone"><input type="checkbox" bind:checked={suborbital} /> Suborbital flights</label>
+      <Flows {ds} stays={shown} />
     </section>
     <section>
       <h2>Share by year</h2>
@@ -139,6 +150,11 @@
     margin-bottom: 12px;
   }
   .key {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 20px;
     margin-bottom: 12px;
   }
 </style>

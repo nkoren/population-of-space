@@ -20,6 +20,11 @@ person by person, since 1961. Think "Our World in Data" for people in orbit.
 - The explorer (`src/lib/views/Explorer.svelte`) is one set of controls over seven views, listed in
   `src/lib/explorer.ts`. Lens, filters and years carry over from view to view. The old `/people` and
   `/missions` addresses open its views of the same name.
+- Totals of people leave out suborbital flights until the reader ticks the box; totals of time, and views of
+  one date, include them. In the explorer the default is `suborbital` in `Explorer.svelte` (`heads` on a
+  metric says it counts people), and `sub=0`/`sub=1` in the address records the reader's own choice. The map,
+  people and missions figures take every stay plus a `suborbital` flag, and keep room for the hidden dots, so
+  that ticking the box moves nobody else (`src/lib/viz/pack.ts`).
 - The globe (`src/lib/viz/Globe.svelte`) shows one date, `t`, and smears people along their orbits by how
   fast that date moves, so it takes everyone who may be shown, not only those up on the day. Views move
   their date with `Travel` (`src/lib/viz/travel.svelte.ts`): it gathers and loses speed along an S-curve

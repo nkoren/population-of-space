@@ -11,14 +11,14 @@
     lens: Lens;
     /** Keys kept; none means everything is. */
     picked?: string[];
-    /** How many of each there are. A category with none is left out unless it is picked. */
+    /** How many of each there are. A category not listed is left out unless it is picked. */
     counts?: Map<string, number> | null;
     highlight?: string | null;
     onpick?: (key: string) => void;
     label?: string;
   }
   let { lens, picked = [], counts = null, highlight = $bindable(null), onpick, label = 'Legend' }: Props = $props();
-  const list = $derived(lens.cats.filter((c) => !counts || counts.get(c.key) || picked.includes(c.key)));
+  const list = $derived(lens.cats.filter((c) => !counts || counts.has(c.key) || picked.includes(c.key)));
 </script>
 
 {#if lens.cats.length > 1}

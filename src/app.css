@@ -284,6 +284,12 @@ table {
   color: var(--ink-2);
   cursor: pointer;
 }
+/* On a line of its own above a figure. */
+.check.alone {
+  display: flex;
+  width: fit-content;
+  margin-bottom: 14px;
+}
 .check input {
   width: 17px;
   height: 17px;

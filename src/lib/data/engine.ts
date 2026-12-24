@@ -19,16 +19,18 @@ export interface Metric {
   hint: string;
   /** exact (event-level) resolution is meaningful only for instantaneous quantities */
   supportsExact: boolean;
+  /** adds up people, not their time: suborbital flights are left out unless asked for */
+  heads: boolean;
   /** running totals ignore the resolution's averaging */
   cumulative: boolean;
 }
 
 export const METRICS: Metric[] = [
-  { id: 'population', label: 'Population of space', short: 'In space', unit: 'people', hint: 'Average number of people in space over each period (exact headcount at “event” resolution).', supportsExact: true, cumulative: false },
-  { id: 'cumulativeDays', label: 'Cumulative person-days', short: 'Total time', unit: 'person-days', hint: 'Running total of all human time in space since 1961.', supportsExact: false, cumulative: true },
-  { id: 'launched', label: 'People launched', short: 'Launched', unit: 'people', hint: 'Number of people who left Earth in each period (one per launch, repeat flyers counted again).', supportsExact: false, cumulative: false },
-  { id: 'newcomers', label: 'First-time flyers', short: 'First flights', unit: 'people', hint: 'People making their first trip to space in each period.', supportsExact: false, cumulative: false },
-  { id: 'cumulativePeople', label: 'People who have flown', short: 'Total people', unit: 'people', hint: 'Running total of distinct humans who have been to space.', supportsExact: false, cumulative: true },
+  { id: 'population', label: 'Population of space', short: 'In space', unit: 'people', hint: 'Average number of people in space over each period (exact headcount at “event” resolution).', supportsExact: true, heads: false, cumulative: false },
+  { id: 'cumulativeDays', label: 'Cumulative person-days', short: 'Total time', unit: 'person-days', hint: 'Running total of all human time in space since 1961.', supportsExact: false, heads: false, cumulative: true },
+  { id: 'launched', label: 'People launched', short: 'Launched', unit: 'people', hint: 'Number of people who left Earth in each period (one per launch, repeat flyers counted again).', supportsExact: false, heads: true, cumulative: false },
+  { id: 'newcomers', label: 'First-time flyers', short: 'First flights', unit: 'people', hint: 'People making their first trip to space in each period.', supportsExact: false, heads: true, cumulative: false },
+  { id: 'cumulativePeople', label: 'People who have flown', short: 'Total people', unit: 'people', hint: 'Running total of distinct humans who have been to space.', supportsExact: false, heads: true, cumulative: true },
 ];
 export const metricById = (id: string) => METRICS.find((m) => m.id === id) ?? METRICS[0];
 

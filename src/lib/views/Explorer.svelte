@@ -65,7 +65,8 @@
   let from = $state(year(q.get('from'), MIN));
   // svelte-ignore state_referenced_locally
   let to = $state(Math.max(from, year(q.get('to'), MAX)));
-  let suborbital = $state(q.get('sub') !== '0');
+  /** The reader's own choice about suborbital flights; until they make one it follows what is being added up. */
+  let choice = $state<boolean | null>(q.get('sub') === '0' ? false : q.get('sub') === '1' ? true : null);
   // Over time
   let metric = $state<MetricId>(metricById(q.get('m') ?? '').id);
   let res = $state<Resolution>(oneOf(q.get('r'), ['year', 'month', 'exact'], 'year'));
@@ -76,6 +77,7 @@
   let table = $state(q.get('table') === '1');
   let arrangement = $state<Arrangement>(oneOf(q.get('mode'), ['first', 'days', 'age', 'group'], 'first'));
   let missions = $state<'year' | 'length'>(oneOf(q.get('mode'), ['year', 'length'], 'year'));
+  let sizing = $state<'people' | 'days'>('people');
   let mean = $state(q.get('mean') === '1');
   let split = $state(q.get('split') ?? 'time');
 
@@ -87,7 +89,7 @@
     if (f) p.f = f;
     if (from !== MIN) p.from = String(from);
     if (to !== MAX) p.to = String(to);
-    if (!suborbital) p.sub = '0';
+    if (choice !== null) p.sub = choice ? '1' : '0';
     if (view === 'time') {
       if (metric !== 'population') p.m = metric;
       if (res !== 'year') p.r = res;
@@ -110,22 +112,38 @@
   const lens = $derived(lensFor(data, by, filter.nationality ?? []));
   const pass = $derived(matcher(filter));
   const [a, b] = $derived([Date.UTC(from, 0, 1), Math.min(Date.UTC(to + 1, 0, 1), data.dataEnd)]);
-  /** Every stay the filters keep, whatever the years. */
-  const matched = $derived(data.stays.filter((s) => (suborbital || orbital(s)) && pass(s)));
+  /** Every stay the filters keep, suborbital or not. */
+  const pool = $derived(data.stays.filter(pass));
+  /** Whether a value belongs to suborbital flights alone, as some nations do. */
+  const hopsOnly = (dimension: string, key: string) => {
+    const mine = data.stays.filter((s) => dimensionById(dimension).key(s) === key);
+    return mine.length > 0 && !mine.some(orbital);
+  };
+  // Totals of people leave out suborbital flights; time in space, and who was up on a date, take them
+  // in. So does a filter that would otherwise have nothing to show.
+  const heads = $derived(view === 'time' ? metricById(metric).heads : view === 'map' ? sizing === 'people' : view !== 'orbit' && view !== 'ages');
+  const wanted = $derived(!pool.some(orbital) || Object.entries(filter).some(([id, keys]) => keys.some((k) => hopsOnly(id, k))));
+  const suborbital = $derived(choice ?? (!heads || wanted));
+  /** Those on show, whatever the years. */
+  const matched = $derived(suborbital ? pool : pool.filter(orbital));
   /** Those launched in the chosen years. */
   const chosen = $derived(matched.filter((s) => s.start >= a && s.start < b));
+  /** The same with suborbital flights either way, for the views that keep room for them. */
+  const cast = $derived(pool.filter((s) => s.start >= a && s.start < b));
   const people = $derived(new Set(chosen.map((s) => s.person.id)).size);
   const days = $derived(chosen.reduce((n, s) => n + s.days, 0));
   const allDays = $derived(data.stays.reduce((n, s) => n + (s.start >= a && s.start < b ? s.days : 0), 0));
 
-  /** People in each category of the lens, counting what choosing it would add. */
+  /** People in each category of the lens, counting what choosing it would add. One that only
+   *  hidden suborbital flyers have stays listed, with none, so the legend keeps its shape. */
   const counts = $derived.by(() => {
     const rest = matcher({ ...filter, [by]: [] });
     const who = new Map<string, Set<string>>();
     for (const s of data.stays) {
-      if (s.start < a || s.start >= b || !(suborbital || orbital(s)) || !rest(s)) continue;
+      if (s.start < a || s.start >= b || !rest(s)) continue;
       const k = lens.key(s);
-      (who.get(k) ?? who.set(k, new Set()).get(k)!).add(s.person.id);
+      const list = who.get(k) ?? who.set(k, new Set()).get(k)!;
+      if (suborbital || orbital(s)) list.add(s.person.id);
     }
     return new Map([...who].map(([k, v]) => [k, v.size]));
   });
@@ -136,6 +154,7 @@
     // With two values, choosing one replaces the other: both together would be no filter at all.
     const pair = new Set(data.stays.map(dimensionById(dimension).key)).size <= 2;
     const next = had.includes(key) ? had.filter((k) => k !== key) : pair ? [key] : [...had, key];
+    if (choice === false && next.includes(key) && hopsOnly(dimension, key)) choice = null;
     filter = { ...filter, [dimension]: next };
   }
   const kept = $derived(
@@ -182,14 +201,14 @@
   const stuck = $derived(!narrow && room >= 300);
   const height = $derived(narrow ? 330 : Math.max(stuck ? 300 : 380, Math.min(620, room)));
 
-  const TITLES: Record<Exclude<ViewId, 'time'>, string> = {
+  const TITLES: Record<Exclude<ViewId, 'time'>, string> = $derived({
     orbit: 'Who is in space',
-    people: 'Everyone who has flown',
+    people: suborbital ? 'Everyone who has flown' : 'Everyone who has reached orbit',
     ages: 'Ages in space',
     map: 'Where they come from',
-    missions: 'Every crewed mission',
+    missions: suborbital ? 'Every crewed mission' : 'Every crewed mission to orbit',
     compare: 'Side by side',
-  };
+  });
   const title = $derived(view === 'time' ? m.label : TITLES[view]);
 
   // ---------------------------------------------------------------- taking it away
@@ -294,7 +313,7 @@
         <div><dt>{people === 1 ? 'person' : 'people'}</dt><dd>{fmtInt(people)}</dd></div>
         <div><dt>{chosen.length === 1 ? 'seat' : 'seats'}</dt><dd>{fmtInt(chosen.length)}</dd></div>
         <div><dt>in space</dt><dd>{days >= 1461 ? fmtYears(days) : fmtDays(days)}</dd></div>
-        {#if kept.length || !suborbital}<div><dt>of all time in space</dt><dd>{days > 0 && days / allDays < 0.005 ? '<1%' : fmtPct(days / Math.max(1e-9, allDays))}</dd></div>{/if}
+        {#if kept.length}<div><dt>of all time in space</dt><dd>{days > 0 && days / allDays < 0.005 ? '<1%' : fmtPct(days / Math.max(1e-9, allDays))}</dd></div>{/if}
       </dl>
     </div>
 
@@ -367,14 +386,14 @@
     {:else if view === 'orbit'}
       {#await LOAD.orbit()}{@render wait()}{:then { default: Orbit }}<Orbit {ds} stays={matched} {lens} bind:t from={a} to={b} marks={marks.map((x) => x.t)} highlight={lit} height={narrow ? undefined : height} />{/await}
     {:else if view === 'people'}
-      {#await LOAD.people()}{@render wait()}{:then { default: People }}<People {ds} stays={chosen} {lens} groupBy={by === 'none' ? lensFor(ds, 'nationality') : lens} bind:mode={arrangement} bind:table highlight={lit} from={a} to={b} height={narrow ? undefined : height} />{/await}
+      {#await LOAD.people()}{@render wait()}{:then { default: People }}<People {ds} stays={cast} {suborbital} {lens} groupBy={by === 'none' ? lensFor(ds, 'nationality') : lens} bind:mode={arrangement} bind:table highlight={lit} from={a} to={b} height={narrow ? undefined : height} />{/await}
     {:else if view === 'ages'}
       <div class="controls"><label class="check"><input type="checkbox" bind:checked={mean} /> Average age in orbit</label></div>
       {#await LOAD.ages()}{@render wait()}{:then { default: Lexis }}<Lexis {ds} stays={matched} {lens} from={a} to={b} highlight={lit} {mean} height={height + (narrow ? 60 : 10)} />{/await}
     {:else if view === 'map'}
-      {#await LOAD.map()}{@render wait()}{:then { default: WorldMap }}<WorldMap {ds} stays={chosen} {lens} highlight={lit} to={b} height={narrow ? undefined : height + 50} onpick={(c) => toggle('nationality', c)} />{/await}
+      {#await LOAD.map()}{@render wait()}{:then { default: WorldMap }}<WorldMap {ds} stays={cast} {suborbital} bind:sizing {lens} highlight={lit} to={b} height={narrow ? undefined : height + 50} onpick={(c) => toggle('nationality', c)} />{/await}
     {:else if view === 'missions'}
-      {#await LOAD.missions()}{@render wait()}{:then { default: Missions }}<Missions {ds} stays={chosen} {lens} highlight={lit} from={a} to={b} bind:mode={missions} bind:table height={narrow ? undefined : height} />{/await}
+      {#await LOAD.missions()}{@render wait()}{:then { default: Missions }}<Missions {ds} stays={cast} {suborbital} {lens} highlight={lit} from={a} to={b} bind:mode={missions} bind:table height={narrow ? undefined : height} />{/await}
     {:else if view === 'compare'}
       {#await LOAD.compare()}{@render wait()}{:then { default: Compare }}<Compare {ds} stays={chosen} {lens} splits={DIMENSIONS.map((d) => d.id).filter((id) => id !== 'none' && id !== by)} bind:split highlight={lit} from={a} to={b} limit={20} onpick={(k) => toggle(by, k)} />{/await}
     {/if}
@@ -382,7 +401,7 @@
 
   <div class="dock" class:stuck class:flush={stuck && (view === 'compare' || (table && view !== 'time'))} bind:clientHeight={foot}>
     <Brush strip={view !== 'orbit'} {lens} stays={matched} {from} {to} min={MIN} max={MAX} highlight={lit} presets={ERAS.map((e) => ({ name: e.name, from: e.from, to: e.to ?? MAX }))} onchange={(f, u) => ([from, to] = [f, u])}>
-      <label class="check"><input type="checkbox" bind:checked={suborbital} /> Suborbital flights</label>
+      <label class="check"><input type="checkbox" bind:checked={() => suborbital, (v) => (choice = v)} /> Suborbital flights</label>
     </Brush>
   </div>
 
@@ -394,7 +413,7 @@
   </p>
 </div>
 
-<Filters bind:this={filters} {ds} {filter} {people} onpick={toggle} onclear={() => (filter = {})} />
+<Filters bind:this={filters} {ds} {filter} {suborbital} {people} onpick={toggle} onclear={() => (filter = {})} />
 
 <style>
   .explorer {
