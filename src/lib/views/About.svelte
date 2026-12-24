@@ -1,10 +1,12 @@
 <script lang="ts">
   import type { Dataset } from '$lib/data/types';
+  import { orbital } from '$lib/data/time';
   import { fmtDate, fmtInt } from '$lib/format';
   import { router } from '$lib/router.svelte';
   import Backdrop from '$lib/viz/Backdrop.svelte';
   let { ds }: { ds: Dataset } = $props();
   const nations = $derived(new Set(ds.stays.map((s) => s.person.nationality[0])).size);
+  const hops = $derived(ds.personStats.filter((p) => p.flights > 0 && !p.stays.some(orbital)).length);
   const PHOTO = { id: 'about', path: 'photos/mmu-1984', credit: 'NASA · S84-27031 · Bruce McCandless flying untethered, February 1984', pos: 'center' };
 </script>
 
@@ -25,7 +27,10 @@
 
     <h2>What is counted</h2>
     <p>
-      Every crewed spaceflight since Vostok 1, and every person who has been aboard one. A person is “in space” from the launch of the vehicle that carried them up to the landing of the vehicle that brought them down, which may be a different one (crew rotations on Salyut, Mir, the ISS and Tiangong). Space begins at the 100 km Kármán line: suborbital flights that crossed it (New Shepard, SpaceShipOne, two X-15 flights) are included and can be toggled off in the explorer; flights that peaked below it, such as Virgin Galactic’s and the aborted Soyuz MS-10, are not counted.
+      Every crewed spaceflight since Vostok 1, and every person who has been aboard one. A person is “in space” from the launch of the vehicle that carried them up to the landing of the vehicle that brought them down, which may be a different one (crew rotations on Salyut, Mir, the ISS and Tiangong). Space begins at the 100 km Kármán line: suborbital flights that crossed it (New Shepard, SpaceShipOne, two X-15 flights) are included; flights that peaked below it, such as Virgin Galactic’s and the aborted Soyuz MS-10, are not counted.
+    </p>
+    <p>
+      Totals of people leave out suborbital flights unless “Suborbital flights” is ticked: {fmtInt(hops)} of the {fmtInt(ds.people.length)} people above have never been to orbit, and together they have spent less than a day in space. Totals of time include them.
     </p>
 
     <h2>How the numbers are computed</h2>
@@ -46,7 +51,7 @@
 
     <h2>Sources</h2>
     <p>
-      Flight and crew data are compiled primarily from <a href="https://en.wikipedia.org/" target="_blank" rel="noopener">Wikipedia</a> mission articles, which are linked from the tables of <a href={router.href('explore', { view: 'missions', table: '1' })}>missions</a> and <a href={router.href('explore', { view: 'people', table: '1' })}>people</a> in the explorer. The tilt of each orbit comes from NASA mission pages, <a href="https://en.wikipedia.org/" target="_blank" rel="noopener">Wikipedia</a> and <a href="https://spacefacts.de/" target="_blank" rel="noopener">Spacefacts</a>.
+      Flight and crew data are compiled primarily from <a href="https://en.wikipedia.org/" target="_blank" rel="noopener">Wikipedia</a> mission articles, which are linked from the tables of <a href={router.href('explore', { view: 'missions', table: '1', sub: '1' })}>missions</a> and <a href={router.href('explore', { view: 'people', table: '1', sub: '1' })}>people</a> in the explorer. The tilt of each orbit comes from NASA mission pages, <a href="https://en.wikipedia.org/" target="_blank" rel="noopener">Wikipedia</a> and <a href="https://spacefacts.de/" target="_blank" rel="noopener">Spacefacts</a>.
     </p>
     <p>
       Most photographs are from the NASA Image and Video Library (public domain) and the China Manned Space Engineering Office via Wikimedia Commons (CC BY 4.0). Every image is credited on the page it appears on. The maps are drawn from Natural Earth (public domain). Behind this page: {PHOTO.credit}.

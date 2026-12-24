@@ -2,7 +2,8 @@
   // Story: women in space. A sequence of linked, interactive views of one breakdown of the data.
   // Curated content (moments and photographs) lives in $lib/data/women.ts.
   import { lensFor } from '$lib/data/lens';
-  import type { Dataset } from '$lib/data/types';
+  import { orbital } from '$lib/data/time';
+  import type { Dataset, Stay } from '$lib/data/types';
   import { WOMEN_BACKDROPS, WOMEN_IN_SPACE_MOMENTS } from '$lib/data/women';
   import { fmtDate, fmtInt } from '$lib/format';
   import Compare from '$lib/viz/Compare.svelte';
@@ -22,8 +23,12 @@
   // svelte-ignore state_referenced_locally
   const [women, men] = [of('F'), of('M')];
   // svelte-ignore state_referenced_locally
-  const count = ds.people.filter((p) => p.sex === 'F').length;
-  const nations = new Set(women.map((s) => s.person.nationality[0])).size;
+  const reached = ds.stays.filter(orbital);
+  const heads = (stays: Stay[]) => new Set(stays.map((s) => s.person.id)).size;
+  // Counts of people leave out suborbital flights until the reader asks for them.
+  let suborbital = $state(false);
+  const shown = $derived(suborbital ? ds.stays : reached);
+  const flyers = $derived(shown.filter((s) => s.person.sex === 'F'));
   // svelte-ignore state_referenced_locally
   const up = ds.stays.filter((s) => s.ongoing);
 
@@ -33,7 +38,7 @@
 <Story {ds} photos={WOMEN_BACKDROPS} moments={WOMEN_IN_SPACE_MOMENTS} by="sex">
   {#snippet title()}
     <h1>Women in space</h1>
-    <p><b>{fmtInt(count)}</b> of the <b>{fmtInt(ds.people.length)}</b> people who have flown above 100 km, as of {fmtDate(new Date(ds.dataEnd))}.</p>
+    <p><b>{fmtInt(heads(reached.filter((s) => s.person.sex === 'F')))}</b> of the <b>{fmtInt(heads(reached))}</b> people who have reached orbit, as of {fmtDate(new Date(ds.dataEnd))}.</p>
   {/snippet}
   {#snippet hero()}
     <Presence
@@ -58,10 +63,11 @@
   {/snippet}
   {#snippet after()}
     <section>
-      <h2>Every woman who has flown</h2>
-      <p class="lede">{fmtInt(count)} people from {fmtInt(nations)} nations. Select a dot for details.</p>
-      <People {ds} stays={everyone ? ds.stays : women} {lens} groupBy={lensFor(ds, 'nationality')} noun={everyone ? 'people' : 'women'}>
-        {#snippet extra()}<label class="check"><input type="checkbox" bind:checked={everyone} /> Add men for scale</label>{/snippet}
+      <h2>Every woman who has {suborbital ? 'flown' : 'reached orbit'}</h2>
+      <p class="lede">{fmtInt(heads(flyers))} people from {fmtInt(new Set(flyers.map((s) => s.person.nationality[0])).size)} nations. Select a dot for details.</p>
+      <People {ds} stays={everyone ? ds.stays : women} {suborbital} {lens} groupBy={lensFor(ds, 'nationality')} noun={everyone ? 'people' : 'women'}>
+        {#snippet extra()}<label class="check"><input type="checkbox" bind:checked={suborbital} /> Suborbital flights</label>
+          <label class="check"><input type="checkbox" bind:checked={everyone} /> Add men for scale</label>{/snippet}
       </People>
     </section>
     <section>
@@ -72,7 +78,8 @@
     <section>
       <h2>By nationality</h2>
       <p class="lede">Women as a percentage of each nation’s total time in space.</p>
-      <Compare {ds} stays={ds.stays} lens={lensFor(ds, 'nationality')} split="sex" focus="F" sort="days" limit={16} />
+      <label class="check alone"><input type="checkbox" bind:checked={suborbital} /> Suborbital flights</label>
+      <Compare {ds} stays={shown} lens={lensFor(ds, 'nationality')} split="sex" focus="F" sort="days" limit={16} />
     </section>
   {/snippet}
   {#snippet notes()}

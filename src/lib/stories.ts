@@ -102,6 +102,6 @@ export const CUTS: Cut[] = [
     image: img('photos/polaris-dawn-crew-640.webp'),
     alt: 'The Polaris Dawn crew',
     credit: 'U.S. Air Force / Justin Pacheco · public domain',
-    params: { m: 'launched', by: 'sector', from: '2000' },
+    params: { m: 'launched', by: 'sector', from: '2000', sub: '1' },
   },
 ];

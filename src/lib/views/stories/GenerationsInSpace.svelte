@@ -5,6 +5,7 @@
   import { lensFor } from '$lib/data/lens';
   import { ageAt, ageSpan } from '$lib/data/people';
   import type { Moment } from '$lib/data/story';
+  import { orbital } from '$lib/data/time';
   import type { Dataset, Stay } from '$lib/data/types';
   import { fmtDate, fmtDec1, fmtInt } from '$lib/format';
   import AgeRange from '$lib/viz/AgeRange.svelte';
@@ -52,6 +53,8 @@
   // The legend of the dots: hover to pick out one age group, click to keep it.
   let lit = $state<string | null>(null);
   let kept = $state<string | null>(null);
+  // Counts of people leave out suborbital flights until the reader asks for them.
+  let suborbital = $state(false);
   const agesOf = (m: Moment) => (m.ages ?? []).flatMap((id) => data.stays.find((s) => s.person.id === id && s.up.id === m.flight)?.age ?? []);
 </script>
 
@@ -79,7 +82,9 @@
       <h2>Everyone, by age</h2>
       <p class="lede">Age at first flight. Select a dot for details.</p>
       <div class="key"><Key {lens} bind:highlight={lit} onpick={(k) => (kept = kept === k ? null : k)} picked={kept ? [kept] : []} label="Age at first flight" /></div>
-      <People {ds} stays={ds.stays} {lens} mode="age" groupBy={lensFor(ds, 'birthDecade')} highlight={lit ?? kept} />
+      <People {ds} stays={ds.stays} {suborbital} {lens} mode="age" groupBy={lensFor(ds, 'birthDecade')} highlight={lit ?? kept}>
+        {#snippet extra()}<label class="check"><input type="checkbox" bind:checked={suborbital} /> Suborbital flights</label>{/snippet}
+      </People>
     </section>
     <section>
       <h2>Year by year</h2>
@@ -99,7 +104,8 @@
     <section>
       <h2>By nationality</h2>
       <p class="lede">Time in space, divided by age at launch.</p>
-      <Compare {ds} stays={dated} lens={lensFor(ds, 'nationality')} split="age" sort="days" limit={16} />
+      <label class="check alone"><input type="checkbox" bind:checked={suborbital} /> Suborbital flights</label>
+      <Compare {ds} stays={suborbital ? dated : dated.filter(orbital)} lens={lensFor(ds, 'nationality')} split="age" sort="days" limit={16} />
     </section>
   {/snippet}
   {#snippet notes()}

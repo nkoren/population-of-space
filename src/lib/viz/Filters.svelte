@@ -2,6 +2,7 @@
   /** Every value of every breakdown, to keep only some of them. Opens over the page; the figure behind updates as you choose. */
   import { DIMENSIONS, UNKNOWN, orderOf, type Dimension } from '$lib/data/dimensions';
   import type { Filter } from '$lib/data/lens';
+  import { orbital } from '$lib/data/time';
   import type { Dataset } from '$lib/data/types';
   import { fmtInt } from '$lib/format';
   import Flag from './Flag.svelte';
@@ -9,26 +10,30 @@
   interface Props {
     ds: Dataset;
     filter: Filter;
+    /** Count suborbital flyers too. */
+    suborbital: boolean;
     /** How many people the present choice leaves. */
     people: number;
     onpick: (dimension: string, key: string) => void;
     onclear: () => void;
   }
-  let { ds, filter, people, onpick, onclear }: Props = $props();
+  let { ds, filter, suborbital, people, onpick, onclear }: Props = $props();
   let dialog: HTMLDialogElement;
   export const open = () => dialog.showModal();
 
   /** Values with the number of people who have each: nations by that number, the rest in their own order. */
   const values = (d: Dimension) => {
     const n = new Map<string, Set<string>>();
-    for (const s of ds.stays) (n.get(d.key(s)) ?? n.set(d.key(s), new Set()).get(d.key(s))!).add(s.person.id);
+    const far = new Map<string, Set<string>>();
+    for (const s of ds.stays)
+      for (const m of orbital(s) ? [n, far] : [n]) (m.get(d.key(s)) ?? m.set(d.key(s), new Set()).get(d.key(s))!).add(s.person.id);
     const order = orderOf(d, ds);
-    const list = [...n].map(([key, who]) => ({ key, label: d.labelOf(key, ds), n: who.size }));
+    // Choosing a value that only suborbital flyers have brings them in, so it always counts them.
+    const list = [...n].map(([key, who]) => ({ key, label: d.labelOf(key, ds), n: ((!suborbital && far.get(key)) || who).size }));
     if (d.id === 'nationality') return list.sort((a, b) => b.n - a.n || a.label.localeCompare(b.label));
     return list.sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key));
   };
-  // svelte-ignore state_referenced_locally
-  const groups = DIMENSIONS.filter((d) => d.id !== 'none').map((d) => ({ d, list: values(d) }));
+  const groups = $derived(DIMENSIONS.filter((d) => d.id !== 'none').map((d) => ({ d, list: values(d) })));
 </script>
 
 <!-- svelte-ignore a11y_click_events_have_key_events -->

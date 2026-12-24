@@ -2,25 +2,28 @@
   /**
    * One dot per person, sized by time in space and coloured by the lens. The dots rearrange by
    * first flight, time in space, age or group. Drawn on canvas (up to ~750 dots in motion); the
-   * search box and the table give the same data without a pointer.
+   * search box and the table give the same data without a pointer. Those who have only flown
+   * suborbitally are placed after everyone else, with room kept for them, so showing or hiding them
+   * moves nobody else.
    */
   import { untrack, type Snippet } from 'svelte';
   import { cubicInOut } from 'svelte/easing';
-  import { packEnclose, packSiblings } from 'd3-hierarchy';
   import { DAY, bornTime, fmtBorn } from '$lib/data/load';
   import type { Lens } from '$lib/data/lens';
   import { surname } from '$lib/data/people';
-  import { T0, YEAR, still, yearOf } from '$lib/data/time';
+  import { T0, YEAR, orbital, still, yearOf } from '$lib/data/time';
   import type { Dataset, PersonStats, Stay } from '$lib/data/types';
   import { fmtDate, fmtDays, fmtInt } from '$lib/format';
   import Flag from './Flag.svelte';
   import { DARK, FONT, GOLD, prepare } from './canvas';
+  import { pack } from './pack';
 
   export type Arrangement = 'first' | 'days' | 'age' | 'group';
   interface Props {
     ds: Dataset;
-    /** The stays to show; everyone in them gets a dot. */
+    /** Everyone in these gets a dot, except that suborbital flights may be hidden. */
     stays: Stay[];
+    suborbital?: boolean;
     /** Colours. */
     lens: Lens;
     /** Groups for the last arrangement; none hides it. */
@@ -36,7 +39,7 @@
     noun?: string;
     extra?: Snippet;
   }
-  let { ds, stays, lens, groupBy = null, mode = $bindable('first'), table = $bindable(false), highlight = null, from = T0, to, height, noun = 'people', extra }: Props = $props();
+  let { ds, stays, suborbital = true, lens, groupBy = null, mode = $bindable('first'), table = $bindable(false), highlight = null, from = T0, to, height, noun = 'people', extra }: Props = $props();
   // svelte-ignore state_referenced_locally
   const data = ds;
   const until = $derived(to ?? data.dataEnd);
@@ -56,6 +59,11 @@
     /** Their stays among those shown, and the time in them. */
     mine: Stay[];
     days: number;
+    /** Their stays when suborbital flights are shown too. */
+    all: Stay[];
+    /** What their place and size are worked out from: `all`, less any suborbital flights unless those are all they have. */
+    core: Stay[];
+    hop: boolean;
     x: number;
     y: number;
     r: number;
@@ -68,16 +76,28 @@
   }
   const nodes: Node[] = data.personStats
     .filter((s) => s.flights > 0)
-    .map((s) => ({ s, up: s.stays.some((q) => q.ongoing), mine: [], days: 0, x: 0, y: 0, r: 0, x0: 0, y0: 0, r0: 0, x1: 0, y1: 0, r1: 0 }));
+    .map((s) => ({ s, up: s.stays.some((q) => q.ongoing), mine: [], days: 0, all: [], core: [], hop: false, x: 0, y: 0, r: 0, x0: 0, y0: 0, r0: 0, x1: 0, y1: 0, r1: 0 }));
   const byId = new Map(nodes.map((n) => [n.s.person.id, n]));
-  /** Everyone on show. Also refreshes each node's share of the stays. */
+  const time = (list: Stay[]) => list.reduce((a, s) => a + (s.fullDays ?? s.days), 0);
+  /** Everyone with a place in the figure, shown or not. Also refreshes each node's share of the stays. */
+  const cast = $derived.by(() => {
+    for (const n of nodes) n.all = [];
+    for (const s of stays) byId.get(s.person.id)?.all.push(s);
+    const on = nodes.filter((n) => n.all.length);
+    for (const n of on) {
+      const far = n.all.filter(orbital);
+      n.hop = !far.length;
+      n.core = n.hop ? n.all : far;
+      n.days = time(n.core);
+    }
+    // Later categories last, larger dots first.
+    return on.sort((a, b) => lens.rank(lens.ofPerson(a.core)) - lens.rank(lens.ofPerson(b.core)) || b.days - a.days);
+  });
+  /** Those on show. */
   const show = $derived.by(() => {
     for (const n of nodes) n.mine = [];
-    for (const s of stays) byId.get(s.person.id)?.mine.push(s);
-    const on = nodes.filter((n) => n.mine.length);
-    for (const n of on) n.days = n.mine.reduce((a, s) => a + (s.fullDays ?? s.days), 0);
-    // Later categories last, so they are drawn on top; larger dots first.
-    return on.sort((a, b) => lens.rank(lens.ofPerson(a.mine)) - lens.rank(lens.ofPerson(b.mine)) || b.days - a.days);
+    for (const n of cast) n.mine = suborbital ? n.all : n.hop ? [] : n.core;
+    return cast.filter((n) => n.mine.length);
   });
   const nation = (s: PersonStats) => s.person.nationality[0];
   const nationName = (c: string) => data.nationByCode.get(c)?.name ?? c;
@@ -93,12 +113,24 @@
     return (q: Node) => Math.max(min * Math.min(1, k + 0.35), k * Math.sqrt(q.days));
   }
 
+  /** A place for a dot. Someone whose suborbital flight puts them elsewhere has two, one for each case. */
+  interface Place {
+    n: Node;
+    /** Taken only while suborbital flights are shown. */
+    late: boolean;
+  }
+  /** Puts the dot in its place, if it is the one in use. */
+  function put(p: Place, twice: Set<Node>, x: number, y: number, r: number) {
+    if (p.late ? suborbital || p.n.hop : !(suborbital && twice.has(p.n))) [p.n.x1, p.n.y1, p.n.r1] = [x, y, p.n.mine.length ? r : 0];
+  }
+
   /** Beeswarm: exact x, and the free y nearest the centre line. */
-  function swarm(on: Node[], at: (n: Node) => number, r: (n: Node) => number) {
-    const placed: { x: number; y: number; r: number; n: Node }[] = [];
+  function swarm(on: Place[], at: (p: Place) => number, r: (n: Node) => number) {
+    const placed: { x: number; y: number; r: number; p: Place }[] = [];
     let reach = 0;
-    for (const n of [...on].sort((a, b) => r(b) - r(a))) {
-      const x = at(n);
+    for (const q of [...on].sort((a, b) => Number(a.late) - Number(b.late) || r(b.n) - r(a.n))) {
+      const { n } = q;
+      const x = at(q);
       const rr = r(n);
       const blocks: [number, number][] = [];
       for (const p of placed) {
@@ -116,7 +148,7 @@
         y = c.find(free) ?? 0;
       }
       reach = Math.max(reach, Math.abs(y) + rr);
-      placed.push({ x, y, r: rr, n });
+      placed.push({ x, y, r: rr, p: q });
     }
     return { placed, reach };
   }
@@ -131,11 +163,14 @@
     const out: typeof marks = [];
     let tall = base;
     if (m === 'group' && groups) {
-      const by = new Map<string, Node[]>();
+      const by = new Map<string, Place[]>();
       // Every nation gets a group of its own, coloured or not.
+      const of = (list: Stay[]) => (groups.id === 'nationality' ? groups.raw(list[0]) : groups.ofPerson(list));
+      const twice = new Set(on.filter((n) => !n.hop && of(n.all) !== of(n.core)));
+      const add = (c: string, p: Place) => (by.get(c) ?? by.set(c, []).get(c)!).push(p);
       for (const n of on) {
-        const c = groups.id === 'nationality' ? groups.raw(n.mine[0]) : groups.ofPerson(n.mine);
-        (by.get(c) ?? by.set(c, []).get(c)!).push(n);
+        add(of(n.core), { n, late: n.hop });
+        if (twice.has(n)) add(of(n.all), { n, late: true });
       }
       const LABEL = 18;
       const most = small ? 1100 : 640;
@@ -143,12 +178,12 @@
       for (let tries = 0; tries < 20; tries++) {
         const r = radii(k, on.length);
         const packs = [...by].map(([c, g]) => {
-          const cs = packSiblings(g.sort((a, b) => r(b) - r(a)).map((n) => ({ n, r: r(n) + 0.9, x: 0, y: 0 })));
-          const e = packEnclose(cs);
-          return { c, cs, e, wide: Math.max(e.r * 2, least) };
+          const cs = g.map((p) => ({ p, r: r(p.n) + 0.9, x: 0, y: 0 })).sort((a, b) => b.r - a.r);
+          const group = pack(cs.filter((q) => !q.p.late), cs.filter((q) => q.p.late));
+          return { c, cs: group.circles, core: group.core, r: group.all, wide: Math.max(group.all * 2, least) };
         });
         // Nations by size, tallest first; categories with an order of their own keep it.
-        if (groups.id === 'nationality') packs.sort((a, b) => b.e.r - a.e.r);
+        if (groups.id === 'nationality') packs.sort((a, b) => b.core - a.core || b.r - a.r);
         else packs.sort((a, b) => groups.rank(a.c) - groups.rank(b.c));
         const rows: { items: typeof packs; width: number; tall: number }[] = [];
         for (const p of packs) {
@@ -156,10 +191,10 @@
           if (!row || row.width + p.wide + 14 > w) rows.push((row = { items: [], width: 0, tall: 0 }));
           row.items.push(p);
           row.width += p.wide + 14;
-          row.tall = Math.max(row.tall, p.e.r * 2 + LABEL);
+          row.tall = Math.max(row.tall, p.r * 2 + LABEL);
         }
         const need = rows.reduce((a, r2) => a + r2.tall + 10, 0);
-        if ((need > most || packs.some((p) => p.e.r * 2 > w)) && tries < 19) {
+        if ((need > most || packs.some((p) => p.r * 2 > w)) && tries < 19) {
           k *= 0.9;
           continue;
         }
@@ -170,9 +205,9 @@
           for (const p of row.items) {
             const cx = x + p.wide / 2;
             const cy = y + (row.tall - LABEL) / 2;
-            for (const c of p.cs) [c.n.x1, c.n.y1, c.n.r1] = [cx + c.x - p.e.x, cy + c.y - p.e.y, c.r - 0.9];
+            for (const c of p.cs) put(c.p, twice, cx + c.x, cy + c.y, c.r - 0.9);
             const name = groups.id === 'nationality' ? nationName(p.c) : groups.cat(p.c).label;
-            out.push({ x: cx, y: cy + p.e.r + 14, label: SHORT[name] ?? name, tick: false });
+            if (suborbital || p.core) out.push({ x: cx, y: cy + p.r + 14, label: SHORT[name] ?? name, tick: false });
             x += p.wide + 14;
           }
           y += row.tall + 10;
@@ -180,11 +215,11 @@
         break;
       }
     } else {
-      let at: (n: Node) => number;
+      let at: (n: Node, list: Stay[]) => number;
       const tick = (x: number, label: string) => out.push({ x, y: H, label, tick: true });
       if (m === 'days') {
         const X = scale(Math.log(8 / 1440), Math.log(1200), pad, w - pad);
-        at = (n) => X(Math.log(Math.max(8 / 1440, n.days)));
+        at = (_, list) => X(Math.log(Math.max(8 / 1440, time(list))));
         for (const [d, l] of [[10 / 1440, '10 min'], [1 / 24, '1 hour'], [1, '1 day'], [7, '1 week'], [30.4, '1 month'], [182.6, '6 months'], [730.5, '2 years']] as const)
           if (!small || !['1 hour', '1 week', '6 months'].includes(l)) tick(X(Math.log(d)), l);
       } else if (m === 'age') {
@@ -195,17 +230,20 @@
         const X = scale(Math.min(18, ...ages), Math.max(...ages, 80), pad, w - pad - gap);
         at = (n) => (n.s.stays[0].age === null ? w - gap / 2 : X(n.s.stays[0].age));
         for (let a = 20; a <= 90; a += 10) if (a <= Math.max(...ages) + 2) tick(X(a), String(a));
-        if (unknown) tick(w - gap / 2, small ? 'unknown' : 'not published');
+        if (unknown && show.some((n) => n.s.stays[0].age === null)) tick(w - gap / 2, small ? 'unknown' : 'not published');
       } else {
         const X = scale(from, until, pad, w - pad);
-        at = (n) => X(n.mine[0].start);
+        at = (_, list) => X(list[0].start);
         const years = (until - from) / YEAR;
         const step = [1, 2, 5, 10, 15].find((s) => ((w - 2 * pad) / years) * s > 48) ?? 20;
         for (let y = Math.ceil(yearOf(from) / step) * step; y <= yearOf(until); y++) if (y % step === 0 && Date.UTC(y, 0, 1) >= from) tick(X(Date.UTC(y, 0, 1)), String(y));
       }
-      let best = swarm(on, at, radii(k, on.length));
-      for (let i = 0; i < 20 && best.reach > H / 2 - 2; i++) best = swarm(on, at, radii((k *= 0.9), on.length));
-      for (const p of best.placed) [p.n.x1, p.n.y1, p.n.r1] = [p.x, H / 2 + p.y, p.r];
+      const twice = new Set(on.filter((n) => !n.hop && Math.abs(at(n, n.all) - at(n, n.core)) > 1));
+      const places = on.flatMap((n): Place[] => [{ n, late: n.hop }, ...(twice.has(n) ? [{ n, late: true }] : [])]);
+      const x = (p: Place) => at(p.n, p.late ? p.n.all : p.n.core);
+      let best = swarm(places, x, radii(k, on.length));
+      for (let i = 0; i < 20 && best.reach > H / 2 - 2; i++) best = swarm(places, x, radii((k *= 0.9), on.length));
+      for (const q of best.placed) put(q.p, twice, q.x, H / 2 + q.y, q.r);
     }
     const here = new Set(on);
     for (const n of nodes) if (!here.has(n)) [n.x1, n.y1, n.r1] = [n.x || w / 2, n.y || H / 2, 0];
@@ -227,7 +265,7 @@
     ctx.textBaseline = 'middle';
     for (const n of nodes) {
       if (n.r < 0.2) continue;
-      const key = n.mine.length ? lens.ofPerson(n.mine) : lens.ofPerson(n.s.stays);
+      const key = lens.ofPerson(n.mine.length ? n.mine : n.all.length ? n.all : n.s.stays);
       ctx.globalAlpha = highlight && highlight !== key ? 0.18 : shown && shown !== n ? 0.6 : 1;
       ctx.fillStyle = lens.cat(key).color;
       ctx.beginPath();
@@ -290,8 +328,8 @@
   }
   let lastW = 0;
   $effect(() => {
-    const [m, on, width, groups] = [arranged, show, w, groupBy];
-    void [from, until, height];
+    const [m, on, width, groups] = [arranged, cast, w, groupBy];
+    void [show, from, until, height];
     if (!width || !started || table) return;
     untrack(() => layout(m, on, groups));
     const resized = lastW !== 0 && lastW !== width;

@@ -9,7 +9,7 @@
   import { lensFor } from '$lib/data/lens';
   import { ageAt } from '$lib/data/people';
   import type { Backdrop as Photo } from '$lib/data/story';
-  import { T0 } from '$lib/data/time';
+  import { T0, orbital } from '$lib/data/time';
   import type { Dataset, Stay } from '$lib/data/types';
   import { VIEWS } from '$lib/explorer';
   import { fmtClock, fmtDate, fmtInt, fmtPct } from '$lib/format';
@@ -61,9 +61,10 @@
   const narrow = $derived(innerWidth < 900);
 
   // ---- a figure for each story
-  const flown = data.personStats.filter((p) => p.flights > 0);
+  // Counts of people and nations are of those who have been to orbit or beyond.
+  const flown = data.personStats.filter((p) => p.stays.some(orbital));
   const nations = lensFor(data, 'nationality').order as string[];
-  const flags = [...new Set(data.stays.map((s) => s.person.nationality[0]))];
+  const flags = [...new Set(data.stays.filter(orbital).map((s) => s.person.nationality[0]))];
   const women = flown.filter((p) => p.person.sex === 'F').length;
   const sexes = lensFor(data, 'sex');
   const share = (() => {
@@ -107,7 +108,7 @@
       <p class="kicker">As of {fmtClock(new Date(asOf))}</p>
       <h1><span class="big">{up.length}</span> {up.length === 1 ? 'person is' : 'people are'} in space right now.</h1>
       <p class="lede">
-        Since Yuri Gagarin’s 108-minute flight in 1961, {fmtInt(h.peopleFlown)} people from {flags.length} countries have spent more than {fmtInt(Math.floor(h.totalPersonDays / 365.25))} person-years living and working in space. This site uses demographic data to explore the stories and forces shaping our expansion in space.
+        Since Yuri Gagarin’s 108-minute flight in 1961, {fmtInt(flown.length)} people from {flags.length} countries have reached orbit, and spent more than {fmtInt(Math.floor(h.totalPersonDays / 365.25))} person-years living and working in space. This site uses demographic data to explore the stories and forces shaping our expansion in space.
       </p>
       <a class="btn primary large" href={router.href('explore')}>Open the explorer <span aria-hidden="true">→</span></a>
     </div>
@@ -155,7 +156,7 @@
           <img src={s.image} alt={s.alt} loading="lazy" decoding="async" />
           <div class="text">
             {#if s.id === 'women'}
-              <p class="figure"><b>{fmtInt(women)}</b> of {fmtInt(flown.length)} people</p>
+              <p class="figure"><b>{fmtInt(women)}</b> of {fmtInt(flown.length)} people who have reached orbit</p>
               <svg class="mini" viewBox="0 0 {share.length} 1" preserveAspectRatio="none" role="img" aria-label="Women’s share of time in space, 1961 to today. Highest: {fmtPct(Math.max(...share))}.">
                 {#each share as v, i (i)}
                   <rect x={i + 0.1} width="0.8" y="0" height={1 - v} fill={sexes.cat('M').color} opacity="0.32" />
@@ -163,7 +164,7 @@
                 {/each}
               </svg>
             {:else if s.id === 'nations'}
-              <p class="figure"><b>{flags.length}</b> nations, {new Set(up.map((q) => q.person.nationality[0])).size} in space now</p>
+              <p class="figure"><b>{flags.length}</b> nations have reached orbit, {new Set(up.map((q) => q.person.nationality[0])).size} in space now</p>
               <div class="mini flags" aria-hidden="true">{#each flags as c (c)}<Flag code={c} />{/each}</div>
             {:else}
               <p class="figure"><b>{young} to {old}</b> years old at launch</p>

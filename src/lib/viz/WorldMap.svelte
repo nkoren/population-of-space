@@ -2,32 +2,37 @@
   /**
    * One dot per person, gathered at their home country on a dotted map and coloured by the lens.
    * Crowded neighbours are nudged apart and tied back to where they belong. The year slider
-   * replays who had flown by then.
+   * replays who had flown by then. Those who have only flown suborbitally stand round the outside of
+   * their group, with room kept for them, so showing or hiding them moves nobody else.
    */
   import { untrack } from 'svelte';
   import { cubicOut } from 'svelte/easing';
-  import { packEnclose, packSiblings } from 'd3-hierarchy';
+  import { Tween } from 'svelte/motion';
   import type { Lens } from '$lib/data/lens';
-  import { T0, YEAR, still, yearOf } from '$lib/data/time';
+  import { T0, YEAR, orbital, still, yearOf } from '$lib/data/time';
   import type { Dataset, Stay } from '$lib/data/types';
   import { fmtDays, fmtInt } from '$lib/format';
   import Flag from './Flag.svelte';
   import Swipe from './Swipe.svelte';
   import { FONT, GOLD, label, prepare } from './canvas';
   import { homeOf, land } from './land';
+  import { pack } from './pack';
 
   interface Props {
     ds: Dataset;
+    /** Everyone who may be shown, whether or not suborbital flights are. */
     stays: Stay[];
+    suborbital?: boolean;
     lens: Lens;
     highlight?: string | null;
     /** Last instant on the slider; the first is the earliest stay shown. */
     to?: number;
     /** Tallest the map may be; it narrows to fit. */
     height?: number;
+    sizing?: 'people' | 'days';
     onpick?: (code: string) => void;
   }
-  let { ds, stays, lens, highlight = null, to, height, onpick }: Props = $props();
+  let { ds, stays, suborbital = true, lens, highlight = null, to, height, sizing = $bindable('people'), onpick }: Props = $props();
   const end = $derived(to ?? ds.dataEnd);
   const begin = $derived(Math.max(T0, stays.reduce((a, s) => Math.min(a, s.start), end)));
 
@@ -35,7 +40,6 @@
     { id: 'people', label: 'People' },
     { id: 'days', label: 'Time in space' },
   ] as const;
-  let sizing = $state<(typeof SIZES)[number]['id']>('people');
 
   // Equal Earth projection, centred on 10° E so that no country is cut in two.
   const [A1, A2, A3, A4, S3] = [1.340264, -0.081106, 0.000893, 0.003796, Math.sqrt(3) / 2];
@@ -53,8 +57,11 @@
   const dots = Array.from(ground.lon, (l, i) => project(l, ground.lat[i]));
 
   interface Dot {
-    key: string;
-    start: number;
+    /** Their stays, and those in orbit or beyond. */
+    all: Stay[];
+    far: Stay[];
+    /** Has only flown suborbitally. */
+    hop: boolean;
     x: number;
     y: number;
     r: number;
@@ -63,7 +70,8 @@
     code: string;
     name: string;
     dots: Dot[];
-    stays: Stay[];
+    /** Nobody from here has been to orbit. */
+    hop: boolean;
     /** projected home, and the centre after neighbours have made room */
     hx: number;
     hy: number;
@@ -80,21 +88,28 @@
       const g = by.get(c) ?? by.set(c, new Map()).get(c)!;
       (g.get(s.person.id) ?? g.set(s.person.id, []).get(s.person.id)!).push(s);
     }
-    let total = 0;
-    let count = 0;
-    for (const g of by.values()) for (const q of g.values()) (count++, (total += q.reduce((a, s) => a + s.days, 0)));
+    const time = (q: Stay[]) => q.reduce((a, s) => a + s.days, 0);
+    const far = stays.filter(orbital);
+    const own = far.length ? far : stays;
+    const total = time(own);
+    const count = new Set(own.map((s) => s.person.id)).size;
     // Both sizings use the same ink overall.
     const perDay = Math.sqrt((count * (unit + 0.4) ** 2) / Math.max(1, total));
     const homes = [...by].flatMap(([code, g]): Home[] => {
       const p = homeOf(code);
       if (!p) return [];
       // Packed in order of first flight, so the group grows outwards as the years pass.
-      const people = [...g.values()].sort((a, b) => a[0].start - b[0].start);
-      const cs = packSiblings(people.map((q) => ({ q, r: sizing === 'people' ? unit + 0.4 : Math.max(1.1, perDay * Math.sqrt(q.reduce((a, s) => a + s.days, 0)) + 0.4), x: 0, y: 0 })));
-      const e = packEnclose(cs);
+      const people = [...g.values()]
+        .map((all) => {
+          const far = all.filter(orbital);
+          const own = far.length ? far : all;
+          return { all, far, hop: !far.length, start: own[0].start, r: sizing === 'people' ? unit + 0.4 : Math.max(1.1, perDay * Math.sqrt(time(own)) + 0.4), x: 0, y: 0 };
+        })
+        .sort((a, b) => a.start - b.start);
+      const group = pack(people.filter((q) => !q.hop), people.filter((q) => q.hop));
       const [px, py] = project(p[0] * RAD, p[1] * RAD);
       const [hx, hy] = [W / 2 + px * k, 14 + (TOPY - py) * k];
-      return [{ code, name: ds.nationByCode.get(code)?.name ?? code, stays: people.flat(), dots: cs.map((c) => ({ key: lens.ofPerson(c.q), start: c.q[0].start, x: c.x - e.x, y: c.y - e.y, r: c.r - 0.4 })), hx, hy, x: hx, y: hy, r: e.r + 2.5 }];
+      return [{ code, name: ds.nationByCode.get(code)?.name ?? code, dots: group.circles.map(({ all, far, hop, x, y, r }) => ({ all, far, hop, x, y, r: r - 0.4 })), hop: people.every((q) => q.hop), hx, hy, x: hx, y: hy, r: group.all + 2.5 }];
     });
     homes.sort((a, b) => b.r - a.r);
     // Push overlapping groups apart; the smaller one gives way.
@@ -126,8 +141,19 @@
   const cap = $derived(height ? ((height - 14) * 5.48) / (TOPY - LOWY) : Infinity);
   const H = $derived(Math.round(14 + (TOPY - LOWY) * (W / 5.48)));
   const homes = $derived.by(() => {
-    void [stays, lens, sizing];
+    void [stays, sizing];
     return W ? untrack(() => layout(W)) : [];
+  });
+  /** The stays of theirs that count at the moment. */
+  const flights = $derived((d: Dot) => (suborbital ? d.all : d.far));
+  /** When they first flew; never, for someone who is hidden. */
+  const start = $derived((d: Dot) => flights(d)[0]?.start ?? Infinity);
+  const keys = $derived(new Map(homes.flatMap((q) => q.dots.map((d) => [d, lens.ofPerson(d.hop ? d.all : flights(d))]))));
+  /** Suborbital flyers come and go in their places. */
+  // svelte-ignore state_referenced_locally
+  const hops = new Tween(suborbital ? 1 : 0, { duration: still ? 0 : 600, easing: cubicOut });
+  $effect(() => {
+    hops.target = suborbital ? 1 : 0;
   });
 
   // ---- the year on show
@@ -159,7 +185,7 @@
     let people = 0;
     let nations = 0;
     for (const q of homes) {
-      const n = q.dots.reduce((a, d) => a + (d.start <= at ? 1 : 0), 0);
+      const n = q.dots.reduce((a, d) => a + (start(d) <= at ? 1 : 0), 0);
       people += n;
       if (n) nations++;
     }
@@ -196,7 +222,10 @@
     if (!ctx) return;
     const k = W / 5.48;
     const s = Math.max(0.7, W / 1050);
-    const flown = new Set(homes.filter((q) => q.dots.some((d) => d.start <= at)).map((q) => q.code));
+    const part = hops.current;
+    // Someone on their way out is still drawn.
+    const since = (d: Dot) => (d.hop ? (part > 0 ? d.all[0].start : Infinity) : start(d));
+    const flown = new Set(homes.filter((q) => q.dots.some((d) => since(d) <= at)).map((q) => q.code));
     const paths = { other: new Path2D(), flown: new Path2D(), over: new Path2D() };
     dots.forEach(([x, y], i) => {
       if (y < LOWY) return;
@@ -217,6 +246,8 @@
     ctx.textBaseline = 'middle';
     for (const q of homes) {
       if (!flown.has(q.code)) continue;
+      const shown = q.hop ? part : 1;
+      ctx.globalAlpha = shown;
       if (Math.hypot(q.x - q.hx, q.y - q.hy) > q.r) {
         ctx.strokeStyle = 'rgba(255,255,255,0.4)';
         ctx.lineWidth = 0.8;
@@ -227,27 +258,32 @@
       }
       ctx.fillStyle = 'rgba(6,9,18,0.82)';
       ctx.beginPath();
-      const size = Math.max(4, ...q.dots.filter((d) => d.start <= at).map((d) => Math.hypot(d.x, d.y) + d.r)) + 2;
-      ctx.arc(q.x, q.y, size * e, 0, 7);
+      const reach = (list: Dot[]) => Math.max(4, ...list.filter((d) => since(d) <= at).map((d) => Math.hypot(d.x, d.y) + d.r)) + 2;
+      const inner = reach(q.hop ? q.dots : q.dots.filter((d) => !d.hop));
+      ctx.arc(q.x, q.y, (inner + (reach(q.dots) - inner) * part) * e, 0, 7);
       ctx.fill();
       ctx.strokeStyle = q.code === hover ? '#fff' : 'rgba(255,255,255,0.22)';
       ctx.lineWidth = q.code === hover ? 1.6 : 0.8;
       ctx.stroke();
       for (const d of q.dots) {
-        if (d.start > at) continue;
+        const from = since(d);
+        if (from > at) continue;
+        const key = keys.get(d)!;
+        const r = d.r * (d.hop ? part : 1);
         // New arrivals pop in over their first months.
-        const pop = still ? 1 : Math.min(1, 0.3 + (at - d.start) / (YEAR * 0.8));
-        ctx.globalAlpha = highlight && highlight !== d.key ? 0.16 : 1;
-        ctx.fillStyle = lens.cat(d.key).color;
+        const pop = still ? 1 : Math.min(1, 0.3 + (at - from) / (YEAR * 0.8));
+        ctx.globalAlpha = highlight && highlight !== key ? 0.16 : 1;
+        ctx.fillStyle = lens.cat(key).color;
         ctx.beginPath();
-        ctx.arc(q.x + d.x * e, q.y + d.y * e, d.r * e * (at >= end ? 1 : pop + 0.8 * (1 - pop) * 2), 0, 7);
+        ctx.arc(q.x + d.x * e, q.y + d.y * e, r * e * (at >= end ? 1 : pop + 0.8 * (1 - pop) * 2), 0, 7);
         ctx.fill();
       }
       ctx.globalAlpha = 1;
     }
-    // Names, largest group first, wherever one fits.
-    const taken: [number, number, number, number][] = homes.filter((q) => flown.has(q.code)).map((q) => [q.x - q.r, q.y - q.r, q.x + q.r, q.y + q.r]);
-    for (const q of homes) {
+    // Names, largest group first, wherever one fits. Nations with only suborbital flyers choose last
+    // and every group's room is kept, so that their coming and going moves no other name.
+    const taken: [number, number, number, number][] = homes.filter((q) => q.hop || flown.has(q.code)).map((q) => [q.x - q.r, q.y - q.r, q.x + q.r, q.y + q.r]);
+    for (const q of [...homes].sort((a, b) => Number(a.hop) - Number(b.hop))) {
       if (!flown.has(q.code)) continue;
       const half = ctx.measureText(q.name).width / 2 + 2;
       for (const [x, y] of [[q.x, q.y + q.r + 9], [q.x, q.y - q.r - 8], [q.x + q.r + half + 2, q.y], [q.x - q.r - half - 2, q.y]]) {
@@ -255,7 +291,7 @@
         if (box[0] < 0 || box[2] > W || box[1] < 0 || box[3] > H) continue;
         if (taken.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) continue;
         taken.push(box);
-        ctx.globalAlpha = e;
+        ctx.globalAlpha = e * (q.hop ? part : 1);
         label(ctx, q.name, x, y, q.code === hover ? '#fff' : 'rgba(242,244,248,0.86)');
         ctx.globalAlpha = 1;
         break;
@@ -270,17 +306,19 @@
     let d = 10;
     for (const q of homes) {
       const gap = Math.hypot(q.x - x, q.y - y) - q.r;
-      if (gap < d && q.dots.some((p) => p.start <= at)) [d, best] = [gap, q.code];
+      if (gap < d && q.dots.some((p) => start(p) <= at)) [d, best] = [gap, q.code];
     }
     hover = best;
   }
   const about = $derived.by(() => {
     if (!over) return null;
-    const mine = over.dots.filter((d) => d.start <= at);
+    const mine = over.dots.filter((d) => start(d) <= at);
+    if (!mine.length) return null;
     const n = new Map<string, number>();
-    for (const d of mine) n.set(d.key, (n.get(d.key) ?? 0) + 1);
-    const first = over.stays.reduce((a, s) => (s.start < a.start ? s : a));
-    const days = over.stays.filter((s) => s.start <= at).reduce((a, s) => a + s.days, 0);
+    for (const d of mine) n.set(keys.get(d)!, (n.get(keys.get(d)!) ?? 0) + 1);
+    const flown = mine.flatMap(flights);
+    const first = flown.reduce((a, s) => (s.start < a.start ? s : a));
+    const days = flown.filter((s) => s.start <= at).reduce((a, s) => a + s.days, 0);
     return { people: mine.length, days, first, split: lens.cats.flatMap((c) => (n.get(c.key) ? [{ c, n: n.get(c.key)! }] : [])) };
   });
 </script>
