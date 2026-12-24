@@ -9,6 +9,7 @@
   import Globe from '$lib/viz/Globe.svelte';
   import People from '$lib/viz/People.svelte';
   import Presence from '$lib/viz/Presence.svelte';
+  import Pyramid from '$lib/viz/Pyramid.svelte';
   import Share from '$lib/viz/Share.svelte';
   import TimeMachine, { type Scene } from '$lib/viz/TimeMachine.svelte';
   import Aboard from './Aboard.svelte';
@@ -70,6 +71,11 @@
       <Share {ds} stays={ds.stays} {lens} focus="F" legend={false} />
     </section>
     <section>
+      <h2>Age and sex</h2>
+      <p class="lede">The average population of space in each decade, by age on the day.</p>
+      <Pyramid {ds} stays={ds.stays} />
+    </section>
+    <section>
       <h2>By nationality</h2>
       <p class="lede">Women as a percentage of each nation’s total time in space.</p>
       <Compare {ds} stays={ds.stays} lens={lensFor(ds, 'nationality')} split="sex" focus="F" sort="days" limit={16} />
@@ -77,7 +83,7 @@
   {/snippet}
   {#snippet notes()}
     Occupancy clocks and strips count orbital and lunar flights, not suborbital ones. The shortest are drawn at a minimum
-    width. Sex is as recorded in the dataset; nationality is primary citizenship. On the globe, each orbit round the
+    width. Population pyramids average the people in space at every moment of a decade, so a long stay counts for more than a short one. Sex is as recorded in the dataset; nationality is primary citizenship. On the globe, each orbit round the
     Earth has its real tilt, and suborbital flights rise from their launch sites. Distances are not to scale.
   {/snippet}
 </Story>

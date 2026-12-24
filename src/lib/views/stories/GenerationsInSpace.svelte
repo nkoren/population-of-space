@@ -88,7 +88,7 @@
     </section>
     <section>
       <h2>Age and sex</h2>
-      <p class="lede">Seats flown, by age at launch.</p>
+      <p class="lede">The average population of space in each decade, by age on the day.</p>
       <Pyramid {ds} stays={ds.stays} />
     </section>
     <section>
@@ -103,7 +103,7 @@
     </section>
   {/snippet}
   {#snippet notes()}
-    Age groups are by age at launch. {fmtInt(missing)} people, all but a few of them suborbital passengers, have no published
+    Age groups are by age at launch, except in the population pyramids, which go by age on the day. Population pyramids average the people in space at every moment of a decade, so a long stay counts for more than a short one. {fmtInt(missing)} people, all but a few of them suborbital passengers, have no published
     birth date and are left out of figures about age. {#each unsure as s (s.start + s.person.id)}{s.person.name} ({s.up.name}) has only a birth
     year on record and was {Math.floor(ageSpan(s.person, s.start)![0])} or {Math.floor(ageSpan(s.person, s.start)![1])}, so the clocks do not count that flight. {/each}Occupancy clocks and strips count orbital and
     lunar flights only. The shortest are drawn at a minimum width.
