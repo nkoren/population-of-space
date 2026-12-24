@@ -3,7 +3,7 @@
   import type { Lens } from '$lib/data/lens';
   import { DAY } from '$lib/data/load';
   import { ageAt } from '$lib/data/people';
-  import { T0, YEAR, aboardAt } from '$lib/data/time';
+  import { T0, YEAR, aboardAt, whereAt } from '$lib/data/time';
   import type { Dataset, Stay } from '$lib/data/types';
   import { fmtDate } from '$lib/format';
   import Deck from './Deck.svelte';
@@ -31,7 +31,7 @@
   const crafts = $derived.by(() => {
     const by = new Map<string, { name: string; crew: Stay[] }>();
     for (const s of aboard) {
-      const place = ds.destById.get(s.up.destination);
+      const place = ds.destById.get(whereAt(s, at));
       // Only stations have an orbit of their own in the data.
       const craft = place?.inclination === undefined ? s.up : place;
       (by.get(craft.id) ?? by.set(craft.id, { name: craft.name, crew: [] }).get(craft.id)!).crew.push(s);

@@ -4,7 +4,7 @@
   launch: '1977-02-07T16:11:00Z'
   landing: '1977-02-25T09:38:00Z'
   launch_nation: RU
-  destination: salyut-mir
+  destination: salyut-5
   sector: government
   crew_up: [viktor-gorbatko, yuri-glazkov]
   crew_down: [viktor-gorbatko, yuri-glazkov]
@@ -26,7 +26,7 @@
   launch: '1977-12-10T01:18:40Z'
   landing: '1978-01-16T11:24:58Z'
   launch_nation: RU
-  destination: salyut-mir
+  destination: salyut-6
   sector: government
   crew_up: [georgy-grechko, yuri-romanenko]
   crew_down: [oleg-makarov, vladimir-dzhanibekov]

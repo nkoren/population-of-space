@@ -4,7 +4,7 @@
   launch: '1998-01-23T02:48:15Z'
   landing: '1998-01-31T22:36:00Z'
   launch_nation: US
-  destination: salyut-mir
+  destination: mir
   sector: government
   crew_up: [terrence-w-wilcutt, joe-f-edwards-jr, james-f-reilly, michael-p-anderson, bonnie-j-dunbar, salizhan-sharipov,
     andy-thomas]
@@ -16,7 +16,7 @@
   launch: '1998-01-29T16:33:42Z'
   landing: '1998-08-25T05:24:44Z'
   launch_nation: RU
-  destination: salyut-mir
+  destination: mir
   sector: government
   crew_up: [talgat-musabayev, nikolai-budarin, l-c3-a9opold-eyharts]
   crew_down: [talgat-musabayev, nikolai-budarin, yuri-baturin]
@@ -37,7 +37,7 @@
   launch: '1998-06-02T22:06:00Z'
   landing: '1998-06-12T18:00:00Z'
   launch_nation: US
-  destination: salyut-mir
+  destination: mir
   sector: government
   crew_up: [charles-j-precourt, dominic-l-pudwill-gorie, franklin-chang-d-c3-adaz, wendy-b-lawrence, janet-l-kavandi, valery-ryumin]
   crew_down: [charles-j-precourt, dominic-l-pudwill-gorie, franklin-chang-d-c3-adaz, wendy-b-lawrence, janet-l-kavandi, valery-ryumin,
@@ -48,7 +48,7 @@
   launch: '1998-08-13T09:43:11Z'
   landing: '1999-02-28T02:14:30Z'
   launch_nation: RU
-  destination: salyut-mir
+  destination: mir
   sector: government
   crew_up: [gennady-padalka, sergey-avdeev, yuri-baturin]
   crew_down: [gennady-padalka, ivan-bella]

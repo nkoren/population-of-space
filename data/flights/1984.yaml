@@ -15,7 +15,7 @@
   launch: '1984-02-08T12:07:26Z'
   landing: '1984-04-11T10:48:48Z'
   launch_nation: RU
-  destination: salyut-mir
+  destination: salyut-7
   sector: government
   crew_up: [leonid-kizim, vladimir-solovyov, oleg-atkov]
   crew_down: [yuri-malyshev, gennady-strekalov, rakesh-sharma]
@@ -25,7 +25,7 @@
   launch: '1984-04-03T13:08:00Z'
   landing: '1984-10-02T10:57:00Z'
   launch_nation: RU
-  destination: salyut-mir
+  destination: salyut-7
   sector: government
   crew_up: [yuri-malyshev, gennady-strekalov, rakesh-sharma]
   crew_down: [leonid-kizim, vladimir-solovyov, oleg-atkov]
@@ -46,7 +46,7 @@
   launch: '1984-07-17T17:40:54Z'
   landing: '1984-07-29T12:55:30Z'
   launch_nation: RU
-  destination: salyut-mir
+  destination: salyut-7
   sector: government
   crew_up: [vladimir-dzhanibekov, svetlana-savitskaya, igor-volk]
   crew_down: [vladimir-dzhanibekov, svetlana-savitskaya, igor-volk]

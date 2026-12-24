@@ -26,7 +26,7 @@
   launch: '1991-05-18T12:50:28Z'
   landing: '1991-10-10T04:12:18Z'
   launch_nation: RU
-  destination: salyut-mir
+  destination: mir
   sector: government
   crew_up: [sergei-krikalev, anatoly-artsebarsky, helen-sharman]
   crew_down: [anatoly-artsebarsky, toktar-aubakirov, franz-viehb-c3-b6ck]
@@ -69,7 +69,7 @@
   launch: '1991-10-02T05:59:38Z'
   landing: '1992-03-25T08:51:22Z'
   launch_nation: RU
-  destination: salyut-mir
+  destination: mir
   sector: government
   crew_up: [aleksandr-aleksandrovich-volkov, toktar-aubakirov, franz-viehb-c3-b6ck]
   crew_down: [aleksandr-aleksandrovich-volkov, sergei-krikalev, klaus-dietrich-flade]

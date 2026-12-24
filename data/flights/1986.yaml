@@ -15,7 +15,10 @@
   launch: '1986-03-13T12:33:09Z'
   landing: '1986-07-16T12:34:05Z'
   launch_nation: RU
-  destination: salyut-mir
+  destination: mir
+  moves:
+    - {at: '1986-05-05T12:12:09Z', to: salyut-7}
+    - {at: '1986-06-25T14:58:00Z', to: mir}
   sector: government
   crew_up: [leonid-kizim, vladimir-solovyov]
   crew_down: [leonid-kizim, vladimir-solovyov]

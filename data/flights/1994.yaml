@@ -4,7 +4,7 @@
   launch: '1994-01-08T10:05:34Z'
   landing: '1994-07-09T10:32:35Z'
   launch_nation: RU
-  destination: salyut-mir
+  destination: mir
   sector: government
   crew_up: [valeri-polyakov, viktor-afanasyev, yuri-usachov]
   crew_down: [viktor-afanasyev, yuri-usachov]
@@ -48,7 +48,7 @@
   launch: '1994-07-01T12:24:50Z'
   landing: '1994-11-04T11:18:26Z'
   launch_nation: RU
-  destination: salyut-mir
+  destination: mir
   sector: government
   crew_up: [yuri-malenchenko, talgat-musabayev]
   crew_down: [yuri-malenchenko, talgat-musabayev, ulf-merbold]
@@ -91,7 +91,7 @@
   launch: '1994-10-03T22:42:30Z'
   landing: '1995-03-22T04:04:05Z'
   launch_nation: RU
-  destination: salyut-mir
+  destination: mir
   sector: government
   crew_up: [ulf-merbold, aleksandr-viktorenko, yelena-kondakova]
   crew_down: [aleksandr-viktorenko, valeri-polyakov, yelena-kondakova]

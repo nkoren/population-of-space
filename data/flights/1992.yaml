@@ -15,7 +15,7 @@
   launch: '1992-03-17T10:54:30Z'
   landing: '1992-08-10T01:05:02Z'
   launch_nation: RU
-  destination: salyut-mir
+  destination: mir
   sector: government
   crew_up: [aleksandr-viktorenko, aleksandr-kaleri, klaus-dietrich-flade]
   crew_down: [aleksandr-viktorenko, aleksandr-kaleri, michel-tognini]
@@ -59,7 +59,7 @@
   launch: '1992-07-27T06:08:42Z'
   landing: '1993-02-01T03:49:57Z'
   launch_nation: RU
-  destination: salyut-mir
+  destination: mir
   sector: government
   crew_up: [anatoly-solovyev, sergey-avdeev, michel-tognini]
   crew_down: [anatoly-solovyev, sergey-avdeev]

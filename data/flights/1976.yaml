@@ -4,7 +4,7 @@
   launch: '1976-07-06T12:08:45Z'
   landing: '1976-08-24T18:32:17Z'
   launch_nation: RU
-  destination: salyut-mir
+  destination: salyut-5
   sector: government
   crew_up: [boris-volynov, vitaly-zholobov]
   crew_down: [boris-volynov, vitaly-zholobov]

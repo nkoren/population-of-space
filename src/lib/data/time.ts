@@ -9,6 +9,8 @@ export const T0 = Date.UTC(1961, 0, 1);
 export const yearT = (y: number) => T0 + (y - 1961) * YEAR;
 export const yearOf = (t: number) => new Date(t).getUTCFullYear();
 export const orbital = (s: Stay) => s.up.destination !== 'suborbital';
+/** The destination a person is at, or on the way to, at an instant of their stay. */
+export const whereAt = (s: Stay, t: number) => s.up.moves?.filter((m) => Date.parse(m.at) <= t).pop()?.to ?? s.up.destination;
 export const aboardAt = (stays: Stay[], t: number) => stays.filter((s) => s.start <= t && (s.ongoing || s.end > t));
 
 /** Readers who ask their system for less motion get still pictures and instant changes. */

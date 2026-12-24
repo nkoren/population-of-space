@@ -52,10 +52,12 @@ export function enrich(raw: RawDataset): Dataset {
     nthByPerson.set(s.person, nth);
     const bornT = bornTime(person.born);
     const age = bornT === null ? null : (start - bornT) / (365.25 * DAY);
+    const up = flightById.get(s.up)!;
     return {
       person,
-      up: flightById.get(s.up)!,
+      up,
       down: s.down ? flightById.get(s.down)! : null,
+      location: destById.get(up.destination)?.group ?? up.destination,
       start,
       end,
       days: Math.max(0, end - start) / DAY,
