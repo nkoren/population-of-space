@@ -15,7 +15,7 @@
   launch: '1996-02-21T12:34:05Z'
   landing: '1996-09-02T07:41:00Z'
   launch_nation: RU
-  destination: salyut-mir
+  destination: mir
   sector: government
   crew_up: [yury-onufriyenko, yuri-usachov]
   crew_down: [yury-onufriyenko, yuri-usachov, claudie-haigner-c3-a9]
@@ -38,7 +38,7 @@
   launch: '1996-03-22T08:13:04Z'
   landing: '1996-03-31T13:28:57Z'
   launch_nation: US
-  destination: salyut-mir
+  destination: mir
   sector: government
   crew_up: [kevin-p-chilton, richard-a-searfoss, ronald-m-sega, michael-r-clifford, linda-m-godwin, shannon-lucid]
   crew_down: [kevin-p-chilton, richard-a-searfoss, ronald-m-sega, michael-r-clifford, linda-m-godwin]
@@ -72,7 +72,7 @@
   launch: '1996-08-17T13:18:03Z'
   landing: '1997-03-02T06:44:00Z'
   launch_nation: RU
-  destination: salyut-mir
+  destination: mir
   sector: government
   crew_up: [valery-korzun, aleksandr-kaleri, claudie-haigner-c3-a9]
   crew_down: [valery-korzun, aleksandr-kaleri, reinhold-ewald]
@@ -82,7 +82,7 @@
   launch: '1996-09-16T08:54:49Z'
   landing: '1996-09-26T12:13:20Z'
   launch_nation: US
-  destination: salyut-mir
+  destination: mir
   sector: government
   crew_up: [william-f-readdy, terrence-w-wilcutt, jerome-apt, thomas-akers, carl-e-walz, john-e-blaha]
   crew_down: [william-f-readdy, terrence-w-wilcutt, jerome-apt, thomas-akers, carl-e-walz, shannon-lucid]

@@ -26,7 +26,7 @@
   import { DAY } from '$lib/data/load';
   import { T0, YEAR, fmtSpan, orbital, spans, still, type Span } from '$lib/data/time';
   import type { Dataset } from '$lib/data/types';
-  import { fmtDate, fmtDec1 } from '$lib/format';
+  import { fmtDate } from '$lib/format';
   import Flag from './Flag.svelte';
 
   /** Three rows or more are set smaller, so the figure still fits one screen. */
@@ -45,7 +45,6 @@
         all,
         up: !!last?.on,
         since: last?.from ?? END,
-        total: on.reduce((a, s) => a + s.to - s.from, 0),
         // One path per strip: every occupied period as a bar, never thinner than a hairline.
         path: on.map((s) => `M${pos(s.from).toFixed(2)} 0h${Math.max(0.9, pos(s.to) - pos(s.from)).toFixed(2)}v1h-${Math.max(0.9, pos(s.to) - pos(s.from)).toFixed(2)}z`).join(''),
       };
@@ -153,7 +152,6 @@
           </div>
         {/if}
       </div>
-      {#if !compact}<p class="total">At least {r.one} in orbit for <b>{fmtDec1(r.total / YEAR)}</b> years in total</p>{/if}
     </div>
   {/each}
   <div class="axis" aria-hidden="true">
@@ -190,8 +188,7 @@
     background: var(--c);
     box-shadow: 0 0 14px var(--c);
   }
-  .since,
-  .total {
+  .since {
     font-size: 0.88rem;
     color: var(--ink-2);
   }
@@ -272,17 +269,13 @@
     color: var(--ink-2);
     pointer-events: none;
   }
-  .tip b,
-  .total b {
+  .tip b {
     color: var(--ink);
     font-weight: 600;
   }
   .tip span {
     display: block;
     font-size: 0.78rem;
-  }
-  .total {
-    margin: 7px 0 0;
   }
   .axis {
     position: relative;

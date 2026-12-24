@@ -14,14 +14,15 @@
    */
   import { NATION_COLORS } from '$lib/data/dimensions';
   import type { Lens } from '$lib/data/lens';
-  import { YEAR, aboardAt, still } from '$lib/data/time';
-  import type { Dataset, LaunchSite, Stay } from '$lib/data/types';
+  import { YEAR, aboardAt, still, whereAt } from '$lib/data/time';
+  import type { Dataset, Destination, LaunchSite, Stay } from '$lib/data/types';
   import { FONT, density, label, prepare, rgba } from './canvas';
   import { drawFlag, loadFlags } from './flags';
   import { EARTH, MOON, glass, type Glass } from './glass';
   import { homeOf, land } from './land';
   import { TAU, at, axis, coast, hop, orbit, profile, smooth, sweep, swing, type Loop, type V3 } from './orbits';
   import { TOP, ease } from './run';
+  import { FASTEST } from './speed.svelte';
 
   interface Props {
     ds: Dataset;
@@ -77,8 +78,15 @@
   const PLACES: Record<string, { label: string; r: number; node: number }> = {
     iss: { label: 'ISS', r: 1.4, node: 0.3 },
     tiangong: { label: 'Tiangong', r: 1.5, node: 2.84 },
-    'salyut-mir': { label: 'Salyut / Mir', r: 1.4, node: 2.84 },
     skylab: { label: 'Skylab', r: 1.44, node: 0.3 },
+    // Each of these leans the other way from the one before it, so that a run shows one giving way to the next.
+    'salyut-1': { label: 'Salyut 1', r: 1.36, node: 2.84 },
+    'salyut-3': { label: 'Salyut 3', r: 1.42, node: 2.7 },
+    'salyut-4': { label: 'Salyut 4', r: 1.38, node: 0.44 },
+    'salyut-5': { label: 'Salyut 5', r: 1.44, node: 2.98 },
+    'salyut-6': { label: 'Salyut 6', r: 1.4, node: 0.16 },
+    'salyut-7': { label: 'Salyut 7', r: 1.46, node: 0.4 },
+    mir: { label: 'Mir', r: 1.4, node: 2.84 },
   };
   /** How far out a craft on its own flies, and how high a suborbital flight goes. */
   const [LOW, HOP] = [1.3, 0.3];
@@ -150,6 +158,8 @@
   /** The most it has done lately, and whether it is now on its way down from that. */
   let crest = 0;
   let slowing = false;
+  /** Since when it has kept its speed while on its way down: then it isn't stopping, only playing slower. */
+  let steady = 0;
 
   const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
   const restOf = (c: Craft) => (c.landing ? c.landing.at + c.landing.shift : c.a + coast(speed));
@@ -185,14 +195,13 @@
     }
     return best;
   }
-  /** The station a person went to, if they went to one: only stations have an orbit of their own in the data. */
-  const stationOf = (s: Stay) => {
-    const d = ds.destById.get(s.up.destination);
+  /** The station a person is at on a date, if they went to one: only stations have an orbit of their own in the data. */
+  const stationOf = (s: Stay, on: number) => {
+    const d = ds.destById.get(whereAt(s, on));
     return d?.inclination === undefined ? undefined : d;
   };
-  function launch(key: string, s: Stay): Craft {
+  function launch(key: string, s: Stay, station: Destination | undefined): Craft {
     const f = s.up;
-    const station = stationOf(s);
     const place = PLACES[key];
     const inc = (f.inclination ?? station?.inclination ?? 0) * RAD;
     const kind = f.destination === 'moon' ? 'moon' : f.destination === 'suborbital' ? 'hop' : 'orbit';
@@ -243,14 +252,15 @@
   let frames = 0;
   /** How long a flight stays in the picture at least: when the date runs, some are over between two frames. */
   const linger = (c: Craft) => (!speed ? 0 : slowing ? BRIEF : c.site ? LEAP : BRIEF + 0.5 * (1 - smooth(Math.abs(speed), 0.1, 1.2)));
-  /** Brings in everyone who was in space at any time between two instants, and lets the others go. */
-  function muster(from: number, to: number) {
+  /** Brings in everyone who was in space at any time between two instants, and lets the others go. They are where they were at `now`. */
+  function muster(from: number, to: number, now: number) {
     frames++;
     for (const s of stays) {
       if (s.start > to || (!s.ongoing && s.end <= from)) continue;
-      const key = stationOf(s)?.id ?? s.up.id;
+      const station = stationOf(s, now);
+      const key = station?.id ?? s.up.id;
       let c = crafts.get(key);
-      if (!c) crafts.set(key, (c = launch(key, s)));
+      if (!c) crafts.set(key, (c = launch(key, s, station)));
       let r = c.riders.get(s);
       if (!r) c.riders.set(s, (r = { stay: s, seat: [0, 0], lane: 0, toSeat: [0, 0], toLane: 0, lag: 0, toLag: 0, trail: 0, size: 0, here: false, seen: 0, until: clock + linger(c) }));
       r.seen = frames;
@@ -273,7 +283,7 @@
     clock += dt;
     const now = t;
     const rate = dt ? (now - shown) / YEAR / dt : 0;
-    const leap = Math.abs(rate) > TOP * 2;
+    const leap = Math.abs(rate) > FASTEST * 2;
     // One leap is a cut, and nothing smears. One after another, they are the reader's hand on the timeline.
     const drive = leap && clock - changed > 0.1 ? 0 : clamp(rate, -TOP, TOP);
     if (now !== shown) changed = clock;
@@ -287,9 +297,11 @@
       // What the date has passed should be gone by the time it stops.
       for (const c of crafts.values()) for (const r of c.riders.values()) r.until = Math.min(r.until, clock + BRIEF);
     }
+    if (!slowing || Math.abs(drive) < pace * 0.99) steady = clock;
+    else if (clock - steady > 0.15) [slowing, crest] = [false, pace];
     if (!pace) [slowing, crest] = [false, 0];
     // A leap, unlike a run, says nothing about who was up in between.
-    muster(leap ? now : Math.min(shown, now), leap ? now : Math.max(shown, now));
+    muster(leap ? now : Math.min(shown, now), leap ? now : Math.max(shown, now), now);
     shown = now;
     aim(dt);
     const quick = pace > 0.03;
@@ -590,7 +602,7 @@
   function rest() {
     shown = t;
     speed = 0;
-    muster(t, t);
+    muster(t, t, t);
     for (const [key, c] of crafts) {
       for (const [s, r] of c.riders) {
         if (r.here) [r.size, r.seat, r.lane, r.lag] = [1, r.toSeat, r.toLane, r.toLag];
@@ -643,7 +655,8 @@
   const summary = $derived.by(() => {
     const by = new Map<string, number>();
     for (const s of aboardAt(stays, t)) {
-      const k = ds.destById.get(s.up.destination)?.name ?? s.up.destination;
+      const id = whereAt(s, t);
+      const k = ds.destById.get(id)?.name ?? id;
       by.set(k, (by.get(k) ?? 0) + 1);
     }
     return [...by].map(([k, n]) => `${k}: ${n}`).join('; ') || 'Nobody in space';

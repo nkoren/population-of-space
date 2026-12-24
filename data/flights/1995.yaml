@@ -29,7 +29,7 @@
   launch: '1995-03-14T06:11:34Z'
   landing: '1995-09-11T06:52:00Z'
   launch_nation: RU
-  destination: salyut-mir
+  destination: mir
   sector: government
   crew_up: [vladimir-dezhurov, gennady-strekalov, norman-thagard]
   crew_down: [anatoly-solovyev, nikolai-budarin]
@@ -39,7 +39,7 @@
   launch: '1995-06-27T19:32:19Z'
   landing: '1995-07-07T14:55:00Z'
   launch_nation: US
-  destination: salyut-mir
+  destination: mir
   sector: government
   crew_up: [robert-l-gibson, charles-j-precourt, ellen-s-baker, gregory-j-harbaugh, bonnie-j-dunbar, anatoly-solovyev, nikolai-budarin]
   crew_down: [robert-l-gibson, charles-j-precourt, ellen-s-baker, gregory-j-harbaugh, bonnie-j-dunbar, gennady-strekalov,
@@ -61,7 +61,7 @@
   launch: '1995-09-03T09:00:00Z'
   landing: '1996-02-29T10:42:08Z'
   launch_nation: RU
-  destination: salyut-mir
+  destination: mir
   sector: government
   crew_up: [yuri-gidzenko, sergey-avdeev, thomas-reiter]
   crew_down: [yuri-gidzenko, sergey-avdeev, thomas-reiter]
@@ -95,7 +95,7 @@
   launch: '1995-11-12T12:30:00Z'
   landing: '1995-11-20T17:01:27Z'
   launch_nation: US
-  destination: salyut-mir
+  destination: mir
   sector: government
   crew_up: [kenneth-d-cameron, james-d-halsell, chris-hadfield, jerry-l-ross, william-s-mcarthur]
   crew_down: [kenneth-d-cameron, james-d-halsell, chris-hadfield, jerry-l-ross, william-s-mcarthur]

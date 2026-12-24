@@ -38,7 +38,7 @@
   launch: '1983-06-27T09:12:00Z'
   landing: '1983-11-23T19:58:00Z'
   launch_nation: RU
-  destination: salyut-mir
+  destination: salyut-7
   sector: government
   crew_up: [vladimir-lyakhov, aleksandr-pavlovich-aleksandrov]
   crew_down: [vladimir-lyakhov, aleksandr-pavlovich-aleksandrov]

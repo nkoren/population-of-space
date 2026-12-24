@@ -37,7 +37,7 @@
   launch: '1989-09-05T21:38:03Z'
   landing: '1990-02-19T04:36:18Z'
   launch_nation: RU
-  destination: salyut-mir
+  destination: mir
   sector: government
   crew_up: [aleksandr-serebrov, aleksandr-viktorenko]
   crew_down: [aleksandr-serebrov, aleksandr-viktorenko]

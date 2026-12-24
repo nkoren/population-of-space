@@ -4,7 +4,7 @@
   launch: '1974-07-03T18:51:08Z'
   landing: '1974-07-19T12:21:36Z'
   launch_nation: RU
-  destination: salyut-mir
+  destination: salyut-3
   sector: government
   crew_up: [pavel-popovich, yuri-artyukhin]
   crew_down: [pavel-popovich, yuri-artyukhin]

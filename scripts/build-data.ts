@@ -76,6 +76,8 @@ flights.sort((a, b) => a.launch.localeCompare(b.launch));
 // ------------------------------------------------------------------ referential integrity
 const nationSet = new Set(nations.map((n) => n.code));
 const destById = new Map(destinations.map((d) => [d.id, d]));
+const groups = new Set(destinations.flatMap((d) => d.group ?? []));
+for (const d of destinations) if (d.group && (!destById.has(d.group) || destById.get(d.group)!.group)) fail(`destinations.yaml [${d.id}]: group ${d.group} must be another destination that is in no group itself`);
 const siteSet = new Set(launchSites.map((s) => s.id));
 const personById = new Map<string, Person>();
 for (const p of people) {
@@ -90,6 +92,13 @@ for (const f of flights) {
   flightIds.add(f.id);
   if (!nationSet.has(f.launch_nation)) fail(`flights [${f.id}]: unknown launch_nation ${f.launch_nation}`);
   if (!destById.has(f.destination)) fail(`flights [${f.id}]: unknown destination ${f.destination} (see destinations.yaml)`);
+  if (groups.has(f.destination)) fail(`flights [${f.id}]: ${f.destination} is a group of stations; name the station itself`);
+  let left = f.launch;
+  for (const m of f.moves ?? []) {
+    if (destById.get(m.to)?.inclination === undefined) fail(`flights [${f.id}]: moves to ${m.to}, which is not a station in destinations.yaml`);
+    if (m.at <= left || (f.landing && m.at >= f.landing)) fail(`flights [${f.id}]: the move at ${m.at} is out of order, or not between launch and landing`);
+    left = m.at;
+  }
   // The globe draws every orbit at its real angle, and suborbital flights rising from where they set off.
   if (f.launch_site && !siteSet.has(f.launch_site)) fail(`flights [${f.id}]: unknown launch_site ${f.launch_site} (add it to launch-sites.yaml)`);
   if (f.destination === 'suborbital') {

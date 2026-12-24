@@ -15,7 +15,7 @@
   launch: '1990-02-11T06:16:00Z'
   landing: '1990-08-09T07:33:57Z'
   launch_nation: RU
-  destination: salyut-mir
+  destination: mir
   sector: government
   crew_up: [anatoly-solovyev, aleksandr-nikolayevich-balandin]
   crew_down: [anatoly-solovyev, aleksandr-nikolayevich-balandin]
@@ -47,7 +47,7 @@
   launch: '1990-08-01T09:32:21Z'
   landing: '1990-12-10T06:08:12Z'
   launch_nation: RU
-  destination: salyut-mir
+  destination: mir
   sector: government
   crew_up: [gennady-strekalov, gennady-manakov]
   crew_down: [gennady-strekalov, gennady-manakov, toyohiro-akiyama]
@@ -90,7 +90,7 @@
   launch: '1990-12-02T08:13:32Z'
   landing: '1991-05-26T10:04:13Z'
   launch_nation: RU
-  destination: salyut-mir
+  destination: mir
   sector: government
   crew_up: [musa-manarov, viktor-afanasyev, toyohiro-akiyama]
   crew_down: [musa-manarov, viktor-afanasyev, helen-sharman]

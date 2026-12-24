@@ -163,7 +163,7 @@ export const DIMENSIONS: Dimension[] = [
     label: 'Location',
     short: 'Location',
     hint: 'Where the flight that carried them up was headed.',
-    key: (s) => s.up.destination,
+    key: (s) => s.location,
     labelOf: (k, ds) => ds.destById.get(k)?.name ?? k,
     order: ['iss', 'salyut-mir', 'tiangong', 'skylab', 'moon', 'free-flying', 'suborbital'],
   },

@@ -4,7 +4,7 @@
   launch: '1981-03-12T19:00:11Z'
   landing: '1981-05-26T12:37:34Z'
   launch_nation: RU
-  destination: salyut-mir
+  destination: salyut-6
   sector: government
   crew_up: [vladimir-kovalyonok, viktor-savinykh]
   crew_down: [vladimir-kovalyonok, viktor-savinykh]
@@ -14,7 +14,7 @@
   launch: '1981-03-22T14:58:55Z'
   landing: '1981-03-30T11:40:58Z'
   launch_nation: RU
-  destination: salyut-mir
+  destination: salyut-6
   sector: government
   crew_up: [vladimir-dzhanibekov, j-c3-bcgderdemidiin-g-c3-bcrragchaa]
   crew_down: [vladimir-dzhanibekov, j-c3-bcgderdemidiin-g-c3-bcrragchaa]
@@ -35,7 +35,7 @@
   launch: '1981-05-14T17:16:38Z'
   landing: '1981-05-22T13:58:30Z'
   launch_nation: RU
-  destination: salyut-mir
+  destination: salyut-6
   sector: government
   crew_up: [leonid-popov, dumitru-prunariu]
   crew_down: [leonid-popov, dumitru-prunariu]

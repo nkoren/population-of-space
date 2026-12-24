@@ -25,7 +25,7 @@
   launch: '1971-06-06T04:55:09Z'
   landing: '1971-06-29T23:16:52Z'
   launch_nation: RU
-  destination: salyut-mir
+  destination: salyut-1
   sector: government
   crew_up: [vladislav-volkov, georgy-dobrovolsky, viktor-patsayev]
   crew_down: [vladislav-volkov, georgy-dobrovolsky, viktor-patsayev]

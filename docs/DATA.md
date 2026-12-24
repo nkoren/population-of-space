@@ -46,6 +46,9 @@ Semantics that matter:
 - `destination` is where the flight went: a Crew Dragon or Soyuz to the ISS is `iss`
   even if it also spent time free-flying. Use `free-flying` for orbital flights that did not
   dock to a station, including those that tried and failed (Soyuz 33), `suborbital` for flights that crossed the 100 km Kármán line without reaching orbit. Flights that peak below 100 km (Virgin Galactic, the aborted Soyuz MS-10) are not spaceflights for this dataset and are not recorded.
+- A crew that moved from one station to another in the same flight has `moves`: when they left (UTC) and
+  the station they left for. `destination` stays the first station, and is what every chart counts; the
+  globe follows the moves. Only Soyuz T-15 has done it (Mir, Salyut 7 and back).
 - The globe draws every orbit at its real tilt, so an orbital flight that did not go to a station also
   has an `inclination`: the angle of its orbit to the equator, in degrees (`inclination: 28.5`). Crews of
   a station take the station's, from `destinations.yaml`, unless the flight has its own: Shenzhou 9 to 11
@@ -80,7 +83,7 @@ Schema (types, formats, enum values), referential integrity (every crew id, nati
 destination exists; no duplicate ids), and a full timeline simulation: nobody launches while
 already in space, nobody lands who was not up, everyone who went up has come down unless the
 flight they are on has `landing: null`. Also that each flight file is in launch order and
-contains only its own year, that every flight in Earth orbit has an inclination (its own or its
+contains only its own year, that flights name a station and not a group, that every flight in Earth orbit has an inclination (its own or its
 station's), and that every suborbital flight has a launch site.
 
 It also checks what the pages keep outside `data/`: every flight a story's curated moments refer to
@@ -129,6 +132,10 @@ adding an entry to `destinations.yaml` and, optionally, a colour in
 `src/lib/data/dimensions.ts`. Give a station its `inclination`: that is what makes it a station on the
 globe, with everyone aboard drawn together. Optionally, give it a short name and a place among the other
 orbits in `PLACES` in `src/lib/viz/Globe.svelte`.
+
+A station can have a `group`, another destination it is counted under in the Location breakdown. The
+Salyuts and Mir each have a record, and an orbit on the globe, but share the group `salyut-mir` and so
+one colour. Flights name the station, never the group.
 
 ## Migration provenance
 
